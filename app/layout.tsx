@@ -1,7 +1,13 @@
-export const metadata = {
-  title: "Athon Billing API",
+import type { Metadata } from "next";
+import "@fontsource-variable/manrope";
+import "@fontsource-variable/fraunces";
+import "./globals.css";
+import { Providers } from "./providers";
+
+export const metadata: Metadata = {
+  title: "Athon Billing — Claims Dashboard",
   description:
-    "AI-powered claims management backend for Texas community behavioral health centers",
+    "AI-assisted behavioral health claims, deadline intelligence, and payer appeal workflow for Texas providers.",
 };
 
 export default function RootLayout({
@@ -11,16 +17,8 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body
-        style={{
-          margin: 0,
-          fontFamily:
-            'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
-          background: "#f6f8fb",
-          color: "#13233f",
-        }}
-      >
-        {children}
+      <body className="bg-canvas font-sans text-ink antialiased">
+        <Providers>{children}</Providers>
       </body>
     </html>
   );

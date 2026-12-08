@@ -24,10 +24,10 @@ const MARGIN = 50;
 const CONTENT_WIDTH = PAGE_WIDTH - MARGIN * 2;
 const LINE_HEIGHT = 14;
 
-const NAVY = rgb(0.08, 0.16, 0.3);
-const SLATE = rgb(0.24, 0.3, 0.38);
-const RED = rgb(0.68, 0.15, 0.15);
-const LIGHT_RULE = rgb(0.82, 0.85, 0.89);
+const NAVY = rgb(0.13, 0.11, 0.09);
+const SLATE = rgb(0.29, 0.26, 0.21);
+const RED = rgb(0.44, 0.19, 0.12);
+const LIGHT_RULE = rgb(0.9, 0.87, 0.82);
 
 function sanitizeText(value: string): string {
   return value

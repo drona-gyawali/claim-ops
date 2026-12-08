@@ -1,0 +1,197 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: light;
+    --background: #f5f1ea;
+    --foreground: #211d18;
+    --card: #fffdf9;
+    --primary: #956525;
+    --ring: rgba(149, 101, 37, 0.28);
+  }
+
+  * {
+    @apply border-line;
+  }
+
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply bg-canvas text-ink;
+    font-size: 14px;
+    line-height: 1.55;
+    font-feature-settings: "ss01" 1, "cv11" 1;
+  }
+
+  ::selection {
+    background: #ead3a4;
+    color: #432d15;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
+
+  :focus-visible {
+    outline: 2px solid #956525;
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: #d4c7b4 transparent;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background-color: #d4c7b4;
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+    background-color: #b9a88f;
+    background-clip: content-box;
+  }
+
+  .skeleton-shimmer {
+    background-image: linear-gradient(
+      90deg,
+      #ede6d9 0px,
+      #f6f1e7 40px,
+      #ede6d9 80px
+    );
+    background-size: 600px 100%;
+    animation: shimmer 1.6s linear infinite;
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .grid-noise {
+    background-image: radial-gradient(
+      rgba(120, 108, 91, 0.16) 1px,
+      transparent 1px
+    );
+    background-size: 18px 18px;
+  }
+
+  .mask-fade-r {
+    mask-image: linear-gradient(to right, black 85%, transparent 100%);
+  }
+
+  .ambient-canvas {
+    background:
+      radial-gradient(1100px 520px at 8% -12%, rgba(210, 182, 137, 0.28), transparent 60%),
+      radial-gradient(900px 480px at 100% 0%, rgba(224, 204, 174, 0.32), transparent 55%),
+      #f5f1ea;
+  }
+}
+
+/* Radix Select */
+.select-content {
+  overflow: hidden;
+  background: #fffdf9;
+  border-radius: 12px;
+  border: 1px solid #e6ddd0;
+  box-shadow:
+    0 24px 54px -24px rgba(41, 32, 23, 0.3),
+    0 2px 8px -2px rgba(41, 32, 23, 0.08);
+  z-index: 80;
+}
+
+/* Only animate on open. An unconditional animation here makes Radix wait for
+   an exit animation that never fires, leaving a closed menu mounted and the
+   page stuck behind its pointer-events lock. */
+.select-content[data-state="open"] {
+  animation: dialog-in 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.select-viewport {
+  padding: 5px;
+  max-height: min(320px, var(--radix-select-content-available-height));
+}
+
+.select-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 8px;
+  padding: 7px 10px 7px 30px;
+  font-size: 13px;
+  color: #3f3931;
+  position: relative;
+  cursor: pointer;
+  outline: none;
+  user-select: none;
+}
+
+.select-item[data-highlighted] {
+  background: #f5e9ce;
+  color: #5c3e1c;
+}
+
+.select-item[data-state="checked"] {
+  font-weight: 600;
+  color: #77501f;
+}
+
+.select-item > span:last-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.select-scroll {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  color: #8a7e6d;
+}
+
+/* Native date input */
+input[type="date"]::-webkit-calendar-picker-indicator {
+  opacity: 0.55;
+  cursor: pointer;
+}
+
+/* Print only the appeal letter paper when the user prints */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .print-letter,
+  .print-letter * {
+    visibility: visible;
+  }
+  .print-letter {
+    position: fixed;
+    inset: 0;
+    overflow: visible !important;
+    max-height: none !important;
+    padding: 48px !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+}
