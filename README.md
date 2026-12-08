@@ -15,6 +15,7 @@ The backend manages the full claim lifecycle, calculates payer-specific filing a
 - [Environment variables](#environment-variables)
 - [API conventions](#api-conventions)
 - [Claims API](#claims-api)
+- [Admin API](#admin-api)
 - [Dashboard API](#dashboard-api)
 - [AI API](#ai-api)
 - [Deadline engine and payer rules](#deadline-engine-and-payer-rules)
@@ -39,6 +40,9 @@ The backend manages the full claim lifecycle, calculates payer-specific filing a
 | `POST` | `/api/claims/:id/fix` | Apply a coding correction |
 | `POST` | `/api/claims/:id/appeal` | Record a submitted appeal |
 | `GET` | `/api/claims/:id/pdf` | Download a claim report PDF |
+| `POST` | `/api/admin/claims` | Create a claim from the admin form |
+| `POST` | `/api/admin/claims/:id/check` | Run the mock insurance status check |
+| `PATCH` | `/api/admin/claims/:id` | Manually update or override a claim |
 | `GET` | `/api/dashboard` | Dashboard totals and urgency counts |
 | `POST` | `/api/ai/suggest` | Structured denial analysis |
 | `POST` | `/api/ai/appeal-letter` | Generate an appeal letter |
@@ -438,6 +442,89 @@ Returns `404` if the claim does not exist.
 
 ---
 
+## Admin API
+
+Admin workflow endpoints used by the billing portal. Every write is transactional and writes an audit entry with the optional `x-user-name` actor.
+
+### Create a claim from the admin form
+
+`POST /api/admin/claims`
+
+Accepts the same claim payload as `POST /api/claims` but does **not** require `insurerLabel`. The payer label and filing deadline are derived server-side from the insurer rules, `placeOfService` is restricted to `02` or `11`, the status is set to `PENDING`, and a `CLAIM_CREATED` audit entry is written in the same transaction.
+
+```json
+{
+  "patientName": "Maria Rodriguez",
+  "serviceDate": "2026-10-15",
+  "serviceType": "Individual Therapy 60 min",
+  "cptCode": "90837",
+  "cptModifier": "95",
+  "icdCode": "F32.1",
+  "diagnosisLabel": "Major Depressive Disorder",
+  "placeOfService": "02",
+  "providerName": "Dr. Sarah Mitchell",
+  "insurer": "TX_MEDICAID_TMHP",
+  "amountBilled": 320
+}
+```
+
+Returns `201` with the saved claim, including the derived `insurerLabel`, `filingDeadline`, and deadline provenance.
+
+---
+
+### Check insurance status
+
+`POST /api/admin/claims/:id/check`
+
+Runs the deterministic mock insurance engine, which simulates an ERA 835 response:
+
+- 50% `PAID` at 80–95% of the billed amount
+- 10% `PENDING` (still processing)
+- 40% `DENIED`, using weighted, payer-specific denial reasons
+
+Only `PENDING` or `RESUBMITTED` claims can be checked; other statuses return `400`. A paid or denied result is persisted automatically. Denials set `denialReason`, `denialCode`, `denialType`, `denialDate`, and the correction and appeal deadlines. Every check writes an `INSURANCE_STATUS_CHECKED` audit entry.
+
+```json
+{
+  "message": "Insurance responded: DENIED",
+  "mockResult": {
+    "status": "DENIED",
+    "denialReason": "Prior Authorization Not Obtained",
+    "denialCode": "CO-197",
+    "note": "Claim denied by Texas Medicaid (TMHP)"
+  },
+  "claim": {
+    "id": "uuid",
+    "status": "DENIED",
+    "denialType": "PRIOR_AUTH",
+    "appealDeadline": "2027-04-07"
+  }
+}
+```
+
+---
+
+### Manually update a claim
+
+`PATCH /api/admin/claims/:id`
+
+Manual override for cases where staff need to correct a status or record a human decision without running the mock check.
+
+| Field | Type | Notes |
+|---|---|---|
+| `status` | enum | New claim status |
+| `amountPaid` | number or numeric string | Required when `status` is `PAID` |
+| `denialReason` | string | Required when `status` is `DENIED`; 5–500 characters |
+| `denialCode` | string | Maximum 10 characters |
+| `denialDate` | date | Defaults to today for a new denial |
+| `note` | string | Audit note only; not stored on the claim row |
+
+Recording a denial computes `denialType` and the correction/appeal deadlines from the denial date. Each update writes a `MANUAL_UPDATE` audit entry.
+
+Returns `200` with the updated claim, `400` for validation errors, or `404` if the claim does not exist.
+
+---
+
 ## Dashboard API
 
 `GET /api/dashboard`
@@ -764,13 +851,14 @@ npm run build
 
 ### Test coverage
 
-The current suite contains **101 tests across 9 files** (6 unit suites and 3
+The current suite contains **131 tests across 12 files** (8 unit suites and 4
 integration suites) covering:
 
 - Deadline calculations and urgency rules
 - Denial classification
 - Zod request, date, money, and AI-response validation
 - Claims CRUD, pagination, search, and filtering
+- Admin claim creation, mock insurance checks, and manual overrides
 - Audit history and transactional workflow updates
 - AI caching, cache invalidation, and fallback behavior
 - PDF generation

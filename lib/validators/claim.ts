@@ -111,10 +111,56 @@ export const aiSuggestionRequestSchema = z.object({
   refresh: z.boolean().optional().default(false),
 });
 
+// ─── Admin: Create Claim ──────────────────────────────────────────────────────
+// The admin form sends only the claim fields; the human-readable insurer label
+// and filing deadline are derived server-side from payer rules.
+
+export const adminCreateClaimSchema = createClaimSchema
+  .omit({ insurerLabel: true, placeOfService: true })
+  .extend({
+    placeOfService: z.enum(["02", "11"]).optional(),
+  });
+
+// ─── Admin: Update Claim ──────────────────────────────────────────────────────
+// Admin manual updates mirror the generic PATCH schema but enforce the workflow
+// invariants: a denial needs a reason and a PAID claim needs an amount.
+
+export const adminUpdateClaimSchema = z
+  .object({
+    status: z.enum(CLAIM_STATUS_VALUES).optional(),
+    amountPaid: nonnegativeMoney.optional(),
+    denialReason: z.string().trim().min(5).max(500).optional(),
+    denialCode: z.string().trim().max(10).optional(),
+    denialDate: isoDate.optional(),
+    note: z.string().trim().max(1000).optional(),
+  })
+  .refine(
+    (data) => {
+      if (data.status === "DENIED") return Boolean(data.denialReason);
+      return true;
+    },
+    {
+      message: "denialReason is required when status is DENIED",
+      path: ["denialReason"],
+    },
+  )
+  .refine(
+    (data) => {
+      if (data.status === "PAID") return data.amountPaid !== undefined;
+      return true;
+    },
+    {
+      message: "amountPaid is required when status is PAID",
+      path: ["amountPaid"],
+    },
+  );
+
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 export type CreateClaimInput = z.infer<typeof createClaimSchema>;
+export type AdminCreateClaimInput = z.infer<typeof adminCreateClaimSchema>;
 export type UpdateClaimInput = z.infer<typeof updateClaimSchema>;
+export type AdminUpdateClaimInput = z.infer<typeof adminUpdateClaimSchema>;
 export type CodeFixInput = z.infer<typeof codeFixSchema>;
 export type AppealInput = z.infer<typeof appealSchema>;
 export type ClaimListQuery = z.infer<typeof claimListQuerySchema>;
