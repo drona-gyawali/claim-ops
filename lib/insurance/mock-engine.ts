@@ -1,0 +1,217 @@
+import type { Claim } from "@/lib/db/schema";
+import { todayISO } from "@/lib/insurance/rules";
+
+export interface MockInsuranceResult {
+  status: "PAID" | "DENIED" | "PENDING";
+  amountPaid?: string;
+  paidDate?: string;
+  denialReason?: string;
+  denialCode?: string;
+  note: string;
+}
+
+type RandomFn = () => number;
+
+// ─── Denial scenarios per payer ───────────────────────────────────────────────
+// The most common real-world denial reasons per payer. Weights are tuned so
+// demos produce a realistic mix without being uniform.
+
+export const PAYER_DENIAL_SCENARIOS: Record<
+  string,
+  Array<{ reason: string; code: string; weight: number }>
+> = {
+  TX_MEDICAID_TMHP: [
+    { reason: "Prior Authorization Not Obtained", code: "CO-197", weight: 35 },
+    {
+      reason: "Patient Not Eligible On Date Of Service",
+      code: "CO-27",
+      weight: 25,
+    },
+    {
+      reason: "Missing Modifier for Telehealth Service",
+      code: "CO-4",
+      weight: 20,
+    },
+    { reason: "Timely Filing Limit Exceeded", code: "CO-29", weight: 10 },
+    { reason: "Service Not Covered Under Plan", code: "CO-96", weight: 10 },
+  ],
+  TX_MEDICAID_SUPERIOR: [
+    {
+      reason: "Prior Authorization Required for >31 Visits This Year",
+      code: "CO-197",
+      weight: 40,
+    },
+    {
+      reason: "Patient Not Eligible On Date Of Service",
+      code: "CO-27",
+      weight: 25,
+    },
+    {
+      reason: "Missing Modifier for Telehealth Service",
+      code: "CO-4",
+      weight: 20,
+    },
+    { reason: "Duplicate Claim Submitted", code: "CO-18", weight: 15 },
+  ],
+  TX_MEDICAID_MOLINA: [
+    { reason: "Prior Authorization Not Obtained", code: "CO-197", weight: 40 },
+    { reason: "Invalid Diagnosis Code for Service", code: "CO-11", weight: 20 },
+    {
+      reason: "Patient Not Eligible On Date Of Service",
+      code: "CO-27",
+      weight: 25,
+    },
+    {
+      reason: "Missing or Incomplete Claim Information",
+      code: "CO-16",
+      weight: 15,
+    },
+  ],
+  TX_MEDICAID_BCBSTX: [
+    { reason: "Prior Authorization Not Obtained", code: "CO-197", weight: 30 },
+    {
+      reason: "Service Not Covered Under STAR Plan",
+      code: "CO-96",
+      weight: 25,
+    },
+    {
+      reason: "Patient Not Eligible On Date Of Service",
+      code: "CO-27",
+      weight: 25,
+    },
+    {
+      reason: "Missing Modifier for Telehealth Service",
+      code: "CO-4",
+      weight: 20,
+    },
+  ],
+  MEDICARE: [
+    { reason: "Service Not Medically Necessary", code: "CO-50", weight: 30 },
+    { reason: "Missing or Invalid Diagnosis Code", code: "CO-11", weight: 25 },
+    {
+      reason: "Patient Not Eligible On Date Of Service",
+      code: "CO-27",
+      weight: 25,
+    },
+    { reason: "Duplicate Claim Submitted", code: "CO-18", weight: 20 },
+  ],
+  BCBSTX_COMMERCIAL: [
+    { reason: "Prior Authorization Not Obtained", code: "CO-197", weight: 35 },
+    {
+      reason: "Service Not Covered Under Plan Benefits",
+      code: "CO-96",
+      weight: 25,
+    },
+    {
+      reason: "Patient Not Eligible On Date Of Service",
+      code: "CO-27",
+      weight: 25,
+    },
+    {
+      reason: "Missing Modifier for Telehealth Service",
+      code: "CO-4",
+      weight: 15,
+    },
+  ],
+  UNITEDHEALTHCARE: [
+    { reason: "Prior Authorization Not Obtained", code: "CO-197", weight: 40 },
+    {
+      reason: "Patient Not Eligible On Date Of Service",
+      code: "CO-27",
+      weight: 20,
+    },
+    { reason: "Timely Filing Limit Exceeded", code: "CO-29", weight: 20 },
+    {
+      reason: "Missing Modifier for Telehealth Service",
+      code: "CO-4",
+      weight: 20,
+    },
+  ],
+  AETNA: [
+    { reason: "Prior Authorization Not Obtained", code: "CO-197", weight: 35 },
+    { reason: "Service Not Covered Under Plan", code: "CO-96", weight: 25 },
+    {
+      reason: "Patient Not Eligible On Date Of Service",
+      code: "CO-27",
+      weight: 25,
+    },
+    { reason: "Invalid CPT Code for Diagnosis", code: "CO-11", weight: 15 },
+  ],
+  CIGNA: [
+    { reason: "Prior Authorization Not Obtained", code: "CO-197", weight: 35 },
+    {
+      reason: "Missing Modifier for Telehealth Service",
+      code: "CO-4",
+      weight: 25,
+    },
+    {
+      reason: "Patient Not Eligible On Date Of Service",
+      code: "CO-27",
+      weight: 25,
+    },
+    { reason: "Service Not Covered Under Plan", code: "CO-96", weight: 15 },
+  ],
+};
+
+// ─── Weighted random picker ───────────────────────────────────────────────────
+
+function pickWeighted<T extends { weight: number }>(
+  items: T[],
+  random: RandomFn,
+): T {
+  const total = items.reduce((sum, item) => sum + item.weight, 0);
+  let value = random() * total;
+
+  for (const item of items) {
+    value -= item.weight;
+    if (value <= 0) return item;
+  }
+
+  return items[items.length - 1];
+}
+
+// ─── Mock insurance engine ────────────────────────────────────────────────────
+// Simulates an ERA 835 response: 50% PAID, 10% still PENDING, 40% DENIED.
+// `random` is injectable so unit tests can exercise every branch deterministically.
+
+export function runMockInsuranceCheck(
+  claim: Claim,
+  random: RandomFn = Math.random,
+): MockInsuranceResult {
+  const today = todayISO();
+  const roll = random();
+
+  if (roll < 0.5) {
+    // Insurance typically pays 80–95% of the billed amount.
+    const payRate = 0.8 + random() * 0.15;
+    const amountPaid = (Number.parseFloat(claim.amountBilled) * payRate).toFixed(
+      2,
+    );
+
+    return {
+      status: "PAID",
+      amountPaid,
+      paidDate: today,
+      note: `Paid at ${Math.round(payRate * 100)}% of billed amount (standard payer rate)`,
+    };
+  }
+
+  if (roll < 0.6) {
+    return {
+      status: "PENDING",
+      note: "Claim is still being processed by insurance. Check again in a few days.",
+    };
+  }
+
+  const scenarios =
+    PAYER_DENIAL_SCENARIOS[claim.insurer] ??
+    PAYER_DENIAL_SCENARIOS.TX_MEDICAID_TMHP;
+  const denial = pickWeighted(scenarios, random);
+
+  return {
+    status: "DENIED",
+    denialReason: denial.reason,
+    denialCode: denial.code,
+    note: `Claim denied by ${claim.insurerLabel}`,
+  };
+}
