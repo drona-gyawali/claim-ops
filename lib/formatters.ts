@@ -45,7 +45,10 @@ function toDate(value: string | Date): Date {
 
 export function formatCurrency(value: string | number | null | undefined): string {
   if (value === null || value === undefined || value === "") return "$0.00";
-  const num = typeof value === "string" ? Number.parseFloat(value) : value;
+  const num =
+    typeof value === "string"
+      ? Number.parseFloat(value.replace(/[^0-9.-]/g, ""))
+      : value;
   if (!Number.isFinite(num)) return "$0.00";
   return CURRENCY.format(num);
 }
@@ -54,7 +57,10 @@ export function formatCurrencyWhole(
   value: string | number | null | undefined,
 ): string {
   if (value === null || value === undefined || value === "") return "$0";
-  const num = typeof value === "string" ? Number.parseFloat(value) : value;
+  const num =
+    typeof value === "string"
+      ? Number.parseFloat(value.replace(/[^0-9.-]/g, ""))
+      : value;
   if (!Number.isFinite(num)) return "$0";
   return CURRENCY_WHOLE.format(num);
 }

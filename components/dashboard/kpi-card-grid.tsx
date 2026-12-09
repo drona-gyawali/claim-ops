@@ -83,7 +83,7 @@ export function KpiCardGrid({
         subtitle={`${openWork} open ${openWork === 1 ? "claim" : "claims"}`}
         icon={AlertTriangle}
         accentColor="clay"
-        hint="Outstanding revenue on open denials and resubmissions"
+        hint="Recoverable revenue — excludes contractual adjustments and patient responsibility"
       />
       <KpiCard
         title="Collected"

@@ -1,5 +1,6 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import type { Claim } from "@/lib/db/schema";
+import { paymentReconciliation } from "@/lib/claims/reconciliation";
 import type { DenialAnalysis } from "@/lib/validators/ai";
 import { daysUntil, todayISO } from "@/lib/insurance/rules";
 import {
@@ -339,6 +340,33 @@ export async function buildClaimReportPdf(
   );
   writer.keyValue("Amount billed", money(claim.amountBilled));
   writer.keyValue("Amount paid", money(claim.amountPaid));
+
+  if (
+    claim.status === "PAID" ||
+    Number.parseFloat(claim.amountPaid) > 0
+  ) {
+    const reconciliation = paymentReconciliation(claim);
+    writer.sectionHeading("Payment Reconciliation");
+    writer.keyValue(
+      "Contractual adjustment",
+      money(reconciliation.contractualAdjustment),
+    );
+    writer.keyValue(
+      "Patient responsibility",
+      money(reconciliation.patientResponsibility),
+    );
+    writer.keyValue("Denied amount", money(reconciliation.deniedAmount));
+    writer.keyValue("Underpayment", money(reconciliation.underpayment));
+    writer.keyValue(
+      "Unexplained difference",
+      money(reconciliation.unexplainedDifference),
+    );
+    writer.keyValue(
+      "Recoverable at risk",
+      money(reconciliation.recoverableAtRisk),
+    );
+    writer.paragraph(reconciliation.note, { size: 8, color: SLATE });
+  }
 
   writer.sectionHeading("Denial");
   writer.keyValue("Denial date", claim.denialDate ?? "Not recorded");

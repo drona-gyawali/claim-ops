@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { apiError } from "@/lib/api/errors";
 import { centsToMoney, moneyToCents } from "@/lib/claims/money";
+import { recoverableAtRiskCents } from "@/lib/claims/reconciliation";
 import { enrichClaim } from "@/lib/claims/service";
 import { db } from "@/lib/db";
 import { claims } from "@/lib/db/schema";
@@ -64,14 +65,18 @@ export async function GET() {
           break;
       }
 
-      // Money is at risk when a denial/correction is open, or when an unpaid
-      // claim is inside the 10-day red window (or already past deadline).
+      // Money is at risk when a denial/correction is open, when an unpaid claim
+      // is inside the 10-day red window (or already past deadline), or when a
+      // paid claim has a verified underpayment. Contractual adjustments and
+      // patient responsibility never count as at-risk revenue.
       const isOpenRisk =
         OPEN_RISK_STATUSES.has(claim.status) ||
         (claim.status === "PENDING" &&
           (claim.urgency === "RED" || claim.urgency === "EXPIRED"));
 
-      if (isOpenRisk) {
+      if (claim.status === "PAID") {
+        atRiskCents += recoverableAtRiskCents(claim);
+      } else if (isOpenRisk) {
         const outstanding =
           moneyToCents(claim.amountBilled) - moneyToCents(claim.amountPaid);
         atRiskCents += Math.max(outstanding, 0);

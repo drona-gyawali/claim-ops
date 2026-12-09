@@ -38,11 +38,13 @@ import { AiSuggestion } from "@/components/claim-detail/ai-suggestion";
 import { CodeFixCard } from "@/components/claim-detail/code-fix-card";
 import { AppealDialog } from "@/components/claim-detail/appeal-dialog";
 import { PayerIntelligence } from "@/components/claim-detail/payer-intelligence";
+import { PaymentReconciliation } from "@/components/claim-detail/payment-reconciliation";
 import { AuditTimeline } from "@/components/claim-detail/audit-timeline";
 import { EraCheckInline } from "@/components/era/era-check-inline";
 import { useClaim } from "@/hooks/use-claim";
 import { useResubmitClaim } from "@/hooks/use-claim-actions";
 import { downloadClaimPdf } from "@/lib/api";
+import { paymentReconciliation } from "@/lib/claims/reconciliation";
 import {
   amountAtRisk,
   DENIAL_TYPE_LABELS,
@@ -202,11 +204,17 @@ function primaryAction(claim: ClaimDetail): PrimaryAction {
     };
   }
 
+  const reconciliation = paymentReconciliation(claim);
+  const recoverable = Number.parseFloat(reconciliation.recoverableAtRisk);
+
   return {
     kind: "download",
     title: "Payment recorded",
     label: "Download report",
-    hint: `${formatCurrency(claim.amountPaid)} collected for this claim.`,
+    hint:
+      recoverable > 0
+        ? `${formatCurrency(claim.amountPaid)} collected · ${formatCurrency(recoverable)} potentially recoverable.`
+        : `${formatCurrency(claim.amountPaid)} collected · no recoverable difference detected.`,
     variant: "secondary",
   };
 }
@@ -440,6 +448,11 @@ export function ClaimDetailSheet({ claimId, onClose }: ClaimDetailSheetProps) {
 
                 <ClaimFile claim={claim} />
 
+                {(claim.status === "PAID" ||
+                  Number.parseFloat(claim.amountPaid) > 0) && (
+                  <PaymentReconciliation claim={claim} />
+                )}
+
                 <details className="group rounded-2xl border border-line bg-surface">
                   <SummaryRow
                     icon={<ShieldCheck className="size-3.5" />}
@@ -556,7 +569,10 @@ function ClaimHero({
   resubmitting: boolean;
 }) {
   const deadline = claim.primaryDeadline;
-  const atRisk = amountAtRisk(claim);
+  const reconciliation = paymentReconciliation(claim);
+  const paidClaim = claim.status === "PAID";
+  const recoverable = Number.parseFloat(reconciliation.recoverableAtRisk);
+  const atRisk = paidClaim ? recoverable : amountAtRisk(claim);
   const paid = Number.parseFloat(claim.amountPaid) > 0;
 
   return (
@@ -642,27 +658,60 @@ function ClaimHero({
 
         <dl className="mt-4 divide-y divide-dashed divide-line/80 border-t border-dashed border-line/80">
           <FactRow label="Billed" value={formatCurrency(claim.amountBilled)} />
-          <FactRow
-            label={atRisk > 0 ? "At risk" : "Collected"}
-            value={formatCurrency(atRisk > 0 ? atRisk : claim.amountPaid)}
-            tone={atRisk > 0 ? "text-clay-700" : paid ? "text-sage-700" : undefined}
-          />
-          {action.kind !== "review" && (
-            <FactRow
-              label="Deadline"
-              value={
-                deadline
-                  ? `${formatDate(deadline.date)} · ${formatDaysLabel(deadline.daysLeft)}`
-                  : "No active deadline"
-              }
-              tone={
-                deadline?.urgency === "EXPIRED"
-                  ? "text-clay-700"
-                  : deadline?.urgency === "RED"
+          {paidClaim ? (
+            <>
+              <FactRow
+                label="Collected"
+                value={formatCurrency(claim.amountPaid)}
+                tone="text-sage-700"
+              />
+              {Number.parseFloat(reconciliation.contractualAdjustment) > 0 && (
+                <FactRow
+                  label="Contractual adjustment"
+                  value={formatCurrency(reconciliation.contractualAdjustment)}
+                />
+              )}
+              {recoverable > 0 && (
+                <FactRow
+                  label="Recoverable at risk"
+                  value={formatCurrency(recoverable)}
+                  tone="text-clay-700"
+                />
+              )}
+            </>
+          ) : (
+            <>
+              <FactRow
+                label={atRisk > 0 ? "At risk" : "Collected"}
+                value={formatCurrency(
+                  atRisk > 0 ? atRisk : claim.amountPaid,
+                )}
+                tone={
+                  atRisk > 0
                     ? "text-clay-700"
-                    : undefined
-              }
-            />
+                    : paid
+                      ? "text-sage-700"
+                      : undefined
+                }
+              />
+              {action.kind !== "review" && (
+                <FactRow
+                  label="Deadline"
+                  value={
+                    deadline
+                      ? `${formatDate(deadline.date)} · ${formatDaysLabel(deadline.daysLeft)}`
+                      : "No active deadline"
+                  }
+                  tone={
+                    deadline?.urgency === "EXPIRED"
+                      ? "text-clay-700"
+                      : deadline?.urgency === "RED"
+                        ? "text-clay-700"
+                        : undefined
+                  }
+                />
+              )}
+            </>
           )}
         </dl>
       </div>
@@ -769,8 +818,27 @@ function DenialSummary({ claim }: { claim: ClaimDetail }) {
 function ClaimFile({ claim }: { claim: ClaimDetail }) {
   const billed = Number.parseFloat(claim.amountBilled);
   const paid = Number.parseFloat(claim.amountPaid);
-  const atRisk = amountAtRisk(claim);
+  const reconciliation = paymentReconciliation(claim);
+  const paidClaim = claim.status === "PAID";
+  const recoverable = Number.parseFloat(reconciliation.recoverableAtRisk);
+  const atRisk = paidClaim ? recoverable : amountAtRisk(claim);
   const paidPercent = percentOf(paid, billed);
+
+  const thirdCell = paidClaim
+    ? {
+        label:
+          recoverable > 0 ? "Recoverable at risk" : "Contractual adjustment",
+        value:
+          recoverable > 0
+            ? reconciliation.recoverableAtRisk
+            : reconciliation.contractualAdjustment,
+        tone: recoverable > 0 ? "text-clay-700" : "text-ink-muted",
+      }
+    : {
+        label: "At risk",
+        value: atRisk,
+        tone: atRisk > 0 ? "text-clay-700" : "text-ink-muted/40",
+      };
 
   return (
     <section>
@@ -784,11 +852,17 @@ function ClaimFile({ claim }: { claim: ClaimDetail }) {
             tone={paid > 0 ? "text-sage-700" : "text-ink-muted/40"}
           />
           <MoneyCell
-            label="At risk"
-            value={formatCurrency(atRisk)}
-            tone={atRisk > 0 ? "text-clay-700" : "text-ink-muted/40"}
+            label={thirdCell.label}
+            value={formatCurrency(thirdCell.value)}
+            tone={thirdCell.tone}
           />
         </div>
+
+        {paidClaim && (
+          <p className="border-t border-line/60 px-3 py-2 text-[9.5px] leading-4 text-ink-muted/80">
+            Contractual adjustments are not counted as revenue at risk.
+          </p>
+        )}
 
         {paid > 0 && (
           <div className="border-t border-line/60 px-3 py-2">
