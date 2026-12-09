@@ -25,6 +25,13 @@ describe("runMockInsuranceCheck", () => {
     expect(Number.parseFloat(result.amountPaid!)).toBeLessThanOrEqual(320);
     expect(result.paidDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(result.note).toContain("82%");
+    expect(result.reconciliation).toEqual({
+      contractualAdjustment: "59.20",
+      patientResponsibility: "0.00",
+      deniedAmount: "0.00",
+      underpayment: "0.00",
+      expectedAllowed: "260.80",
+    });
   });
 
   it("returns PENDING when the roll is between 0.50 and 0.60", () => {

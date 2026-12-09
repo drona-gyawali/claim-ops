@@ -1,9 +1,23 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { GET as dashboard } from "@/app/api/dashboard/route";
-import { cleanupClaims, closeDatabase, describeIfDatabase } from "./helpers";
+import { POST as createClaim } from "@/app/api/claims/route";
+import { PATCH as patchClaim } from "@/app/api/claims/[id]/route";
+import { PATCH as patchReconciliation } from "@/app/api/claims/[id]/reconciliation/route";
+import {
+  cleanupClaims,
+  closeDatabase,
+  describeIfDatabase,
+  idContext,
+  jsonRequest,
+  uniqueRunId,
+} from "./helpers";
 
 describeIfDatabase("dashboard API", () => {
+  const createdIds: string[] = [];
+  const runId = uniqueRunId();
+
   afterAll(async () => {
+    await cleanupClaims(createdIds);
     await closeDatabase();
   });
 
@@ -39,6 +53,52 @@ describeIfDatabase("dashboard API", () => {
     expect(statusSum).toBe(body.totalClaims);
     expect(body.urgentToday).toBeLessThanOrEqual(body.totalClaims);
     expect(body.expired).toBeLessThanOrEqual(body.totalClaims);
+  });
+
+  it("adds only the classified recoverable portion to at-risk revenue", async () => {
+    const before = await (await dashboard()).json();
+    const baseline = Math.round(Number.parseFloat(before.atRisk) * 100);
+
+    const createRes = await createClaim(
+      jsonRequest("/api/claims", "POST", {
+        patientName: `IT Dashboard ${runId}`,
+        serviceDate: "2026-11-01",
+        serviceType: "Individual Therapy 60 min",
+        cptCode: "90837",
+        icdCode: "F41.1",
+        diagnosisLabel: "Generalized Anxiety Disorder",
+        providerName: "Dr. Test Provider",
+        insurer: "TX_MEDICAID_TMHP",
+        insurerLabel: "Texas Medicaid (TMHP)",
+        amountBilled: 300,
+        cptModifier: null,
+        placeOfService: "11",
+      }),
+    );
+    const created = await createRes.json();
+    createdIds.push(created.id);
+
+    await patchClaim(
+      jsonRequest(`/api/claims/${created.id}`, "PATCH", {
+        status: "PAID",
+        amountPaid: 200,
+      }),
+      idContext(created.id),
+    );
+
+    await patchReconciliation(
+      jsonRequest(`/api/claims/${created.id}/reconciliation`, "PATCH", {
+        contractualAdjustment: 40,
+        patientResponsibility: 10,
+        deniedAmount: 20,
+        underpayment: 10,
+      }),
+      idContext(created.id),
+    );
+
+    const after = await (await dashboard()).json();
+    const atRisk = Math.round(Number.parseFloat(after.atRisk) * 100);
+    expect(atRisk - baseline).toBe(5_000);
   });
 
   it("cleans up test claims without affecting the dashboard contract", async () => {

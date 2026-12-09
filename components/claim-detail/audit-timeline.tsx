@@ -4,6 +4,7 @@ import {
   ArrowRightLeft,
   FilePlus2,
   RefreshCcw,
+  Scale,
   Send,
   UserCog,
   Wrench,
@@ -43,6 +44,12 @@ const ACTION_META: Record<
   CORRECTION_APPLIED: {
     label: "Correction applied",
     icon: Wrench,
+    tone: "text-gold-700",
+    bg: "bg-gold-50 ring-gold-200",
+  },
+  RECONCILIATION_UPDATED: {
+    label: "Reconciliation updated",
+    icon: Scale,
     tone: "text-gold-700",
     bg: "bg-gold-50 ring-gold-200",
   },

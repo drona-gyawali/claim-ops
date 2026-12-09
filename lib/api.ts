@@ -10,6 +10,7 @@ import type {
   DashboardSummary,
   EraCheckResponse,
   ManualUpdatePayload,
+  ReconciliationUpdatePayload,
 } from "@/lib/types";
 
 export class ApiError extends Error {
@@ -142,6 +143,16 @@ export function updateClaimManually(
   payload: ManualUpdatePayload,
 ): Promise<ClaimDetail> {
   return request<ClaimDetail>(`/api/admin/claims/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateReconciliation(
+  id: string,
+  payload: ReconciliationUpdatePayload,
+): Promise<ClaimDetail> {
+  return request<ClaimDetail>(`/api/claims/${id}/reconciliation`, {
     method: "PATCH",
     body: JSON.stringify(payload),
   });

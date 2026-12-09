@@ -8,6 +8,7 @@ import {
   runEraCheck,
   submitAppeal,
   updateClaimManually,
+  updateReconciliation,
 } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
 import type { ClaimDetail } from "@/lib/types";
@@ -137,6 +138,28 @@ export function useCreateClaim() {
     mutationFn: createClaim,
     onSuccess: () => {
       invalidate();
+    },
+  });
+}
+
+export function useUpdateReconciliation() {
+  const queryClient = useQueryClient();
+  const invalidate = useInvalidateClaimData();
+
+  return useMutation({
+    mutationFn: ({
+      claimId,
+      payload,
+    }: {
+      claimId: string;
+      payload: Parameters<typeof updateReconciliation>[1];
+    }) => updateReconciliation(claimId, payload),
+    onSuccess: (data) => {
+      queryClient.setQueryData<ClaimDetail | undefined>(
+        queryKeys.claim(data.id),
+        (old) => (old ? { ...old, ...data } : old),
+      );
+      invalidate(data.id);
     },
   });
 }

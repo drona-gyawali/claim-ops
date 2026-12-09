@@ -10,6 +10,7 @@ import {
 } from "@/app/api/claims/[id]/route";
 import { POST as submitAppeal } from "@/app/api/claims/[id]/appeal/route";
 import { POST as applyFix } from "@/app/api/claims/[id]/fix/route";
+import { PATCH as patchReconciliation } from "@/app/api/claims/[id]/reconciliation/route";
 import {
   cleanupClaims,
   closeDatabase,
@@ -237,6 +238,70 @@ describeIfDatabase("claims API", () => {
         (entry: { action: string }) => entry.action === "APPEAL_SUBMITTED",
       ),
     ).toBe(true);
+  });
+
+  it("saves a reconciliation classification and audits the change", async () => {
+    const createRes = await createClaim(
+      jsonRequest("/api/claims", "POST", claimPayload("Reconcile")),
+    );
+    const created = await createRes.json();
+    createdIds.push(created.id);
+
+    const paidRes = await patchClaim(
+      jsonRequest(`/api/claims/${created.id}`, "PATCH", {
+        status: "PAID",
+        amountPaid: 240,
+      }),
+      idContext(created.id),
+    );
+    expect(paidRes.status).toBe(200);
+
+    const res = await patchReconciliation(
+      jsonRequest(`/api/claims/${created.id}/reconciliation`, "PATCH", {
+        contractualAdjustment: 20,
+        patientResponsibility: 10,
+        deniedAmount: 5,
+        underpayment: 3,
+        expectedAllowed: 250,
+        note: "Reviewed against the ERA 835",
+      }),
+      idContext(created.id),
+    );
+    expect(res.status).toBe(200);
+
+    const body = await res.json();
+    expect(body.reconciliationSource).toBe("MANUAL");
+    expect(body.reconciliationContractualAdjustment).toBe("20.00");
+    expect(body.reconciliationPatientResponsibility).toBe("10.00");
+    expect(body.reconciliationDeniedAmount).toBe("5.00");
+    expect(body.reconciliationUnderpayment).toBe("3.00");
+    expect(body.reconciliationExpectedAllowed).toBe("250.00");
+    expect(body.reconciliationReviewedBy).toBe("system");
+    expect(body.reconciliationReviewedAt).toBeTruthy();
+
+    const detail = await getClaim(
+      getRequest(`/api/claims/${created.id}`),
+      idContext(created.id),
+    );
+    const detailBody = await detail.json();
+    const audit = detailBody.auditLog.find(
+      (entry: { action: string }) =>
+        entry.action === "RECONCILIATION_UPDATED",
+    );
+    expect(audit).toBeDefined();
+    expect(audit.note).toContain("unexplained 2.00");
+    expect(audit.note).toContain("Reviewed against the ERA 835");
+
+    const overClassified = await patchReconciliation(
+      jsonRequest(`/api/claims/${created.id}/reconciliation`, "PATCH", {
+        contractualAdjustment: 30,
+        patientResponsibility: 20,
+        deniedAmount: 0,
+        underpayment: 0,
+      }),
+      idContext(created.id),
+    );
+    expect(overClassified.status).toBe(400);
   });
 
   it("applies a coding correction, updates fields and writes audit", async () => {

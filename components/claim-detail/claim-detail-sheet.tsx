@@ -671,6 +671,14 @@ function ClaimHero({
                   value={formatCurrency(reconciliation.contractualAdjustment)}
                 />
               )}
+              {Number.parseFloat(reconciliation.patientResponsibility) > 0 && (
+                <FactRow
+                  label="Patient responsibility"
+                  value={formatCurrency(
+                    reconciliation.patientResponsibility,
+                  )}
+                />
+              )}
               {recoverable > 0 && (
                 <FactRow
                   label="Recoverable at risk"
@@ -821,19 +829,36 @@ function ClaimFile({ claim }: { claim: ClaimDetail }) {
   const reconciliation = paymentReconciliation(claim);
   const paidClaim = claim.status === "PAID";
   const recoverable = Number.parseFloat(reconciliation.recoverableAtRisk);
+  const patientResponsibility = Number.parseFloat(
+    reconciliation.patientResponsibility,
+  );
   const atRisk = paidClaim ? recoverable : amountAtRisk(claim);
   const paidPercent = percentOf(paid, billed);
 
   const thirdCell = paidClaim
-    ? {
-        label:
-          recoverable > 0 ? "Recoverable at risk" : "Contractual adjustment",
-        value:
-          recoverable > 0
-            ? reconciliation.recoverableAtRisk
-            : reconciliation.contractualAdjustment,
-        tone: recoverable > 0 ? "text-clay-700" : "text-ink-muted",
-      }
+    ? recoverable > 0
+      ? {
+          label: "Recoverable at risk",
+          value: reconciliation.recoverableAtRisk,
+          tone: "text-clay-700",
+        }
+      : patientResponsibility > 0
+        ? {
+            label: "Patient responsibility",
+            value: reconciliation.patientResponsibility,
+            tone: "text-ink-muted",
+          }
+        : Number.parseFloat(reconciliation.contractualAdjustment) > 0
+          ? {
+              label: "Contractual adjustment",
+              value: reconciliation.contractualAdjustment,
+              tone: "text-ink-muted",
+            }
+          : {
+              label: "Remaining balance",
+              value: reconciliation.remainingBalance,
+              tone: "text-ink-muted",
+            }
     : {
         label: "At risk",
         value: atRisk,

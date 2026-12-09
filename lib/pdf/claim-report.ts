@@ -347,6 +347,7 @@ export async function buildClaimReportPdf(
   ) {
     const reconciliation = paymentReconciliation(claim);
     writer.sectionHeading("Payment Reconciliation");
+    writer.keyValue("Remaining balance", money(reconciliation.remainingBalance));
     writer.keyValue(
       "Contractual adjustment",
       money(reconciliation.contractualAdjustment),
@@ -365,6 +366,17 @@ export async function buildClaimReportPdf(
       "Recoverable at risk",
       money(reconciliation.recoverableAtRisk),
     );
+    writer.keyValue("Classification source", reconciliation.source);
+    if (reconciliation.reviewedBy) {
+      writer.keyValue(
+        "Reviewed by",
+        `${reconciliation.reviewedBy}${
+          reconciliation.reviewedAt
+            ? ` on ${reconciliation.reviewedAt.slice(0, 10)}`
+            : ""
+        }`,
+      );
+    }
     writer.paragraph(reconciliation.note, { size: 8, color: SLATE });
   }
 

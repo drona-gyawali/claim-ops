@@ -34,6 +34,7 @@ describe("payment reconciliation", () => {
 
     expect(rec.source).toBe("RECORDED_PAYMENT");
     expect(rec.expectedAllowed).toBeNull();
+    expect(rec.remainingBalance).toBe("240.53");
     expect(rec.contractualAdjustment).toBe("240.53");
     expect(rec.patientResponsibility).toBe("0.00");
     expect(rec.deniedAmount).toBe("0.00");
@@ -44,32 +45,83 @@ describe("payment reconciliation", () => {
     expect(recoverableAtRiskCents(claim())).toBe(0);
   });
 
-  it("detects an underpayment only when an ERA allowed amount is known", () => {
+  it("uses a saved manual classification and computes the unexplained remainder", () => {
     const rec = paymentReconciliation(
-      claim({ expectedAllowedAmount: "1710.00" }),
+      claim({
+        reconciliationSource: "MANUAL",
+        reconciliationContractualAdjustment: "100.00",
+        reconciliationPatientResponsibility: "40.00",
+        reconciliationDeniedAmount: "50.00",
+        reconciliationUnderpayment: "30.00",
+        reconciliationReviewedBy: "Adi · Billing",
+        reconciliationReviewedAt: "2026-12-09T10:00:00.000Z",
+        reconciliationNote: "Checked against the ERA 835.",
+      }),
     );
 
-    expect(rec.expectedAllowed).toBe("1710.00");
-    expect(rec.contractualAdjustment).toBe("190.00");
-    expect(rec.underpayment).toBe("50.53");
-    expect(rec.unexplainedDifference).toBe("0.00");
-    expect(rec.recoverableAtRisk).toBe("50.53");
+    expect(rec.source).toBe("MANUAL");
+    expect(rec.remainingBalance).toBe("240.53");
+    expect(rec.contractualAdjustment).toBe("100.00");
+    expect(rec.patientResponsibility).toBe("40.00");
+    expect(rec.deniedAmount).toBe("50.00");
+    expect(rec.underpayment).toBe("30.00");
+    expect(rec.unexplainedDifference).toBe("20.53");
+    expect(rec.classifiedTotal).toBe("220.00");
+    expect(rec.recoverableAtRisk).toBe("100.53");
+    expect(rec.reviewedBy).toBe("Adi · Billing");
+    expect(rec.reviewedAt).toBe("2026-12-09T10:00:00.000Z");
+    expect(rec.note).toBe("Checked against the ERA 835.");
     expect(totalCents(rec)).toBe(moneyToCents("1900.00"));
-    expect(recoverableAtRiskCents(claim({ expectedAllowedAmount: "1710.00" }))).toBe(
-      5053,
-    );
   });
 
-  it("treats a payment at the allowed amount as fully accounted", () => {
+  it("treats a fully classified ERA 835 payment as settled", () => {
     const rec = paymentReconciliation(
-      claim({ expectedAllowedAmount: "1659.47" }),
+      claim({
+        reconciliationSource: "ERA_835",
+        reconciliationContractualAdjustment: "190.00",
+        reconciliationPatientResponsibility: "50.53",
+        reconciliationDeniedAmount: "0.00",
+        reconciliationUnderpayment: "0.00",
+        reconciliationExpectedAllowed: "1710.00",
+        reconciliationReviewedBy: "ERA 835",
+      }),
     );
 
-    expect(rec.contractualAdjustment).toBe("240.53");
-    expect(rec.underpayment).toBe("0.00");
+    expect(rec.source).toBe("ERA_835");
+    expect(rec.expectedAllowed).toBe("1710.00");
     expect(rec.unexplainedDifference).toBe("0.00");
     expect(rec.recoverableAtRisk).toBe("0.00");
     expect(totalCents(rec)).toBe(moneyToCents("1900.00"));
+  });
+
+  it("counts a manually classified denied amount as recoverable", () => {
+    const rec = paymentReconciliation(
+      claim({
+        reconciliationSource: "MANUAL",
+        reconciliationContractualAdjustment: "100.00",
+        reconciliationPatientResponsibility: "0.00",
+        reconciliationDeniedAmount: "140.53",
+        reconciliationUnderpayment: "0.00",
+      }),
+    );
+
+    expect(rec.deniedAmount).toBe("140.53");
+    expect(rec.recoverableAtRisk).toBe("140.53");
+  });
+
+  it("flags a classification that exceeds the remaining balance", () => {
+    const rec = paymentReconciliation(
+      claim({
+        reconciliationSource: "MANUAL",
+        reconciliationContractualAdjustment: "200.00",
+        reconciliationPatientResponsibility: "100.00",
+        reconciliationDeniedAmount: "0.00",
+        reconciliationUnderpayment: "0.00",
+      }),
+    );
+
+    expect(rec.unexplainedDifference).toBe("0.00");
+    expect(rec.note).toMatch(/above the remaining balance/i);
   });
 
   it("does not invent a write-off when the claim was paid in full", () => {
@@ -77,6 +129,7 @@ describe("payment reconciliation", () => {
       claim({ amountBilled: "320.00", amountPaid: "320.00" }),
     );
 
+    expect(rec.remainingBalance).toBe("0.00");
     expect(rec.contractualAdjustment).toBe("0.00");
     expect(rec.underpayment).toBe("0.00");
     expect(rec.recoverableAtRisk).toBe("0.00");
@@ -88,6 +141,7 @@ describe("payment reconciliation", () => {
       claim({ amountBilled: "100.00", amountPaid: "120.00" }),
     );
 
+    expect(rec.remainingBalance).toBe("0.00");
     expect(rec.contractualAdjustment).toBe("0.00");
     expect(rec.recoverableAtRisk).toBe("0.00");
     expect(rec.note).toMatch(/exceeds the billed amount/i);
@@ -103,10 +157,28 @@ describe("payment reconciliation", () => {
     );
 
     expect(rec.source).toBe("OPEN_BALANCE");
+    expect(rec.remainingBalance).toBe("175.00");
     expect(rec.deniedAmount).toBe("175.00");
     expect(rec.underpayment).toBe("0.00");
     expect(rec.recoverableAtRisk).toBe("175.00");
     expect(totalCents(rec)).toBe(moneyToCents("175.00"));
+  });
+
+  it("ignores a stale paid-claim classification after the status changes", () => {
+    const rec = paymentReconciliation(
+      claim({
+        status: "DENIED",
+        amountPaid: "0.00",
+        reconciliationSource: "MANUAL",
+        reconciliationContractualAdjustment: "1900.00",
+        reconciliationPatientResponsibility: "0.00",
+        reconciliationDeniedAmount: "0.00",
+        reconciliationUnderpayment: "0.00",
+      }),
+    );
+
+    expect(rec.source).toBe("OPEN_BALANCE");
+    expect(rec.recoverableAtRisk).toBe("1900.00");
   });
 
   it("marks an appeal-denied balance unrecovered, not recoverable", () => {

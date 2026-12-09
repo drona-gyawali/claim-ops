@@ -36,6 +36,15 @@ export interface Claim {
   amountBilled: string;
   amountPaid: string;
   status: ClaimStatus;
+  reconciliationContractualAdjustment: string | null;
+  reconciliationPatientResponsibility: string | null;
+  reconciliationDeniedAmount: string | null;
+  reconciliationUnderpayment: string | null;
+  reconciliationExpectedAllowed: string | null;
+  reconciliationSource: string | null;
+  reconciliationNote: string | null;
+  reconciliationReviewedBy: string | null;
+  reconciliationReviewedAt: string | null;
   denialReason: string | null;
   denialCode: string | null;
   denialType: DenialType | null;
@@ -151,6 +160,13 @@ export interface MockInsuranceResult {
   denialReason?: string;
   denialCode?: string;
   note: string;
+  reconciliation?: {
+    contractualAdjustment: string;
+    patientResponsibility: string;
+    deniedAmount: string;
+    underpayment: string;
+    expectedAllowed?: string;
+  };
 }
 
 export interface EraCheckResponse {
@@ -183,5 +199,14 @@ export interface ManualUpdatePayload {
   denialReason?: string;
   denialCode?: string;
   denialDate?: string;
+  note?: string;
+}
+
+export interface ReconciliationUpdatePayload {
+  contractualAdjustment: number;
+  patientResponsibility: number;
+  deniedAmount: number;
+  underpayment: number;
+  expectedAllowed?: number | null;
   note?: string;
 }

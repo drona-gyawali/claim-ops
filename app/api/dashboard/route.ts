@@ -67,8 +67,8 @@ export async function GET() {
 
       // Money is at risk when a denial/correction is open, when an unpaid claim
       // is inside the 10-day red window (or already past deadline), or when a
-      // paid claim has a verified underpayment. Contractual adjustments and
-      // patient responsibility never count as at-risk revenue.
+      // paid claim's saved reconciliation has recoverable amounts. Contractual
+      // adjustments and patient responsibility never count as at-risk revenue.
       const isOpenRisk =
         OPEN_RISK_STATUSES.has(claim.status) ||
         (claim.status === "PENDING" &&
