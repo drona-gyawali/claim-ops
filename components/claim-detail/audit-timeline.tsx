@@ -70,7 +70,7 @@ const ACTION_META: Record<
 export function AuditTimeline({ entries }: { entries: AuditEntry[] }) {
   if (entries.length === 0) {
     return (
-      <p className="rounded-lg border border-dashed border-line px-3 py-4 text-center text-[11px] text-ink-muted/70">
+      <p className="rounded-lg border border-dashed border-line px-3 py-4 text-center text-[12px] text-ink-muted">
         No audit activity yet.
       </p>
     );
@@ -104,32 +104,32 @@ export function AuditTimeline({ entries }: { entries: AuditEntry[] }) {
             >
               <Icon className="size-3" />
             </span>
-            <div className="min-w-0 flex-1 rounded-lg border border-line bg-canvas-deep/40 px-2.5 py-2">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                <p className="text-[11px] font-semibold text-ink">
+            <div className="min-w-0 flex-1 rounded-lg border border-line bg-canvas-deep/40 px-3 py-2.5">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <p className="text-[13px] font-medium text-ink">
                   {meta.label}
                 </p>
                 {entry.fromStatus && entry.toStatus && (
-                  <span className="inline-flex items-center gap-1 text-[9px] text-ink-muted">
-                    <span className="rounded bg-surface px-1 py-px ring-1 ring-inset ring-line">
+                  <span className="inline-flex items-center gap-1 text-[12px] text-ink-muted">
+                    <span className="rounded bg-surface px-1.5 py-px ring-1 ring-inset ring-line">
                       {statusLabel(entry.fromStatus)}
                     </span>
                     →
-                    <span className="rounded bg-surface px-1 py-px ring-1 ring-inset ring-line">
+                    <span className="rounded bg-surface px-1.5 py-px ring-1 ring-inset ring-line">
                       {statusLabel(entry.toStatus)}
                     </span>
                   </span>
                 )}
-                <span className="ml-auto text-[9px] text-ink-muted/70">
+                <span className="ml-auto text-[12px] text-ink-muted">
                   {formatDateTime(entry.createdAt)}
                 </span>
               </div>
               {entry.note && (
-                <p className="mt-0.5 text-[10px] leading-4 text-ink-muted">
+                <p className="mt-1 text-[13px] leading-5 text-ink-muted">
                   {entry.note}
                 </p>
               )}
-              <p className="mt-0.5 text-[9px] text-ink-muted/70">
+              <p className="mt-0.5 text-[12px] text-ink-muted">
                 by {entry.actor}
               </p>
             </div>

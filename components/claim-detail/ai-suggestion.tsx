@@ -1,22 +1,18 @@
 "use client";
 
+import { useState } from "react";
 import {
-  AlertCircle,
-  Bot,
+  AlertTriangle,
   CheckCircle2,
   ChevronDown,
-  FileText,
-  ListChecks,
+  Info,
   RefreshCcw,
-  ShieldAlert,
+  ShieldCheck,
   Sparkles,
-  Wand2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { AiProvenance } from "@/components/ai/ai-provenance";
 import { useAiSuggestion } from "@/hooks/use-ai";
-import { formatDateTime } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import type { ClaimDetail, DenialAnalysis } from "@/lib/types";
 
@@ -26,309 +22,214 @@ const CHANCE_STYLES = {
     text: "text-sage-700",
     bg: "bg-sage-50",
     border: "border-sage-200",
-    bar: "bg-sage-600",
-    bars: 3,
+    icon: CheckCircle2,
   },
   MEDIUM: {
     label: "Medium",
-    text: "text-gold-700",
-    bg: "bg-gold-50",
-    border: "border-gold-200",
-    bar: "bg-gold-600",
-    bars: 2,
+    text: "text-ink",
+    bg: "bg-canvas-deep/40",
+    border: "border-line",
+    icon: Info,
   },
   LOW: {
     label: "Low",
-    text: "text-clay-700",
-    bg: "bg-clay-50",
-    border: "border-clay-200",
-    bar: "bg-clay-500",
-    bars: 1,
+    text: "text-gold-800",
+    bg: "bg-gold-50",
+    border: "border-gold-200",
+    icon: AlertTriangle,
   },
 } as const;
 
 export function AiSuggestion({ claim }: { claim: ClaimDetail }) {
   const { query, refresh } = useAiSuggestion(claim);
+  const [openStep, setOpenStep] = useState<number | null>(0);
 
   const analysis = query.data?.analysis;
+  const provenanceLabel = query.data?.usedFallback
+    ? "Rule-based analysis"
+    : query.data
+      ? "AI-generated analysis"
+      : "Denial analysis";
 
   return (
-    <div className="overflow-hidden rounded-xl border border-line bg-surface">
-      <div className="flex items-center justify-between gap-2 border-b border-line bg-canvas-deep/35 px-4 py-3">
-        <div className="flex items-center gap-2">
-          <span className="flex size-7 items-center justify-center rounded-lg bg-ink text-gold-300">
-            <Bot className="size-3.5" />
-          </span>
-          <div>
-            <p className="text-[11.5px] font-semibold text-ink">
-              AI denial analysis
-            </p>
-            <p className="text-[9.5px] text-ink-muted/70">
-              Evidence-grounded recovery plan
-            </p>
-          </div>
-        </div>
-        <Button
-          type="button"
-          variant="ghost"
-          size="xs"
-          onClick={() => refresh.mutate()}
-          disabled={refresh.isPending || query.isLoading}
-          className="text-ink-muted"
-        >
-          <RefreshCcw
-            className={cn(
-              "size-3",
-              (refresh.isPending || query.isFetching) && "animate-spin",
-            )}
-          />
-          Refresh
-        </Button>
-      </div>
-
-      {query.isLoading ? (
-        <div className="px-4 py-4">
-          <div className="flex items-center gap-2">
-            <Sparkles className="size-3.5 animate-soft-pulse text-gold-700" />
-            <p className="text-[11.5px] font-medium text-ink">
-              Analyzing denial…
-            </p>
-            <span className="text-[10px] text-ink-muted/70">
-              usually about 3 seconds
-            </span>
-          </div>
-          <div className="mt-3 space-y-2">
-            <Skeleton className="h-2.5 w-full" />
-            <Skeleton className="h-2.5 w-[92%]" />
-            <Skeleton className="h-2.5 w-[78%]" />
-          </div>
-          <div className="mt-4 grid grid-cols-3 gap-2">
-            <Skeleton className="h-14 rounded-lg" />
-            <Skeleton className="h-14 rounded-lg" />
-            <Skeleton className="h-14 rounded-lg" />
-          </div>
-        </div>
-      ) : query.isError ? (
-        <div className="m-4 rounded-lg border border-clay-200 bg-clay-50 px-3 py-2.5">
-          <div className="flex items-start gap-2">
-            <AlertCircle className="mt-0.5 size-3.5 shrink-0 text-clay-700" />
-            <div>
-              <p className="text-[11px] font-semibold text-clay-800">
-                Analysis unavailable
-              </p>
-              <p className="mt-0.5 text-[10.5px] leading-4 text-clay-700/80">
-                {query.error?.message ?? "The AI service did not respond."}
-              </p>
-            </div>
-          </div>
-          <Button
-            variant="secondary"
-            size="xs"
-            className="mt-2"
-            onClick={() => query.refetch()}
+    <div className="space-y-5">
+      <section aria-labelledby="denial-reason-title">
+        <div className="flex items-center justify-between gap-3">
+          <h3
+            id="denial-reason-title"
+            className="text-[14px] font-medium text-ink"
           >
-            <RefreshCcw /> Retry
-          </Button>
+            Why it was denied
+          </h3>
+          <span className="text-[12px] text-ink-muted">{provenanceLabel}</span>
         </div>
-      ) : query.data && analysis ? (
-        <div className="animate-fade-in px-4 pb-4 pt-3">
-          <AiProvenance
-            cached={query.data.cached}
-            usedFallback={query.data.usedFallback}
-            model={query.data.model}
-            generatedAt={query.data.generatedAt}
-            className="mb-2.5"
-          />
 
-          <p className="text-[12px] leading-[1.65] text-ink">
-            {analysis.explanation}
-          </p>
-
-          <SuccessChance analysis={analysis} />
-
-          <div className="mt-4">
-            <div className="flex items-center gap-1.5">
-              <ListChecks className="size-3.5 text-ink-muted/70" />
-              <p className="text-[9.5px] font-bold uppercase tracking-[0.1em] text-ink-muted">
-                Steps to take
+        {query.isLoading ? (
+          <div className="mt-2">
+            <div className="flex items-center gap-2">
+              <Sparkles className="size-4 animate-soft-pulse text-gold-700" />
+              <p className="text-[13px] font-medium text-ink">
+                Analyzing the denial…
               </p>
             </div>
-            <ol className="mt-2 space-y-2">
-              {analysis.recommendedActions.map((action, index) => (
-                <li
-                  key={`${action.action}-${index}`}
-                  className="flex gap-2.5 rounded-lg border border-line bg-canvas-deep/40 px-2.5 py-2"
-                >
-                  <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-surface text-[10px] font-bold text-ink-muted ring-1 ring-inset ring-line">
-                    {index + 1}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-[11.5px] font-medium leading-4 text-ink">
-                      {action.action}
-                    </p>
-                    {action.details && (
-                      <p className="mt-0.5 text-[10.5px] leading-4 text-ink-muted">
-                        {action.details}
-                      </p>
-                    )}
-                    {action.requiresHumanReview && (
-                      <span className="mt-1 inline-flex items-center gap-1 text-[9px] font-medium uppercase tracking-[0.06em] text-gold-700">
-                        <ShieldAlert className="size-2.5" />
-                        Human review
-                      </span>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ol>
+            <div className="mt-3 space-y-2">
+              <Skeleton className="h-3 w-full" />
+              <Skeleton className="h-3 w-[92%]" />
+              <Skeleton className="h-3 w-[78%]" />
+            </div>
           </div>
-
-          <div className="mt-3 space-y-2">
-            <Collapsible
-              icon={<FileText className="size-3.5 text-ink-muted/70" />}
-              title="Supporting evidence"
-              count={analysis.evidence.length}
+        ) : query.isError ? (
+          <div className="mt-2 rounded-lg border border-line bg-canvas/50 px-3 py-3">
+            <p className="text-[13px] font-medium text-ink">
+              Could not analyze this denial
+            </p>
+            <p className="mt-0.5 text-[12px] leading-5 text-ink-muted">
+              The claim details and next step are still available.
+            </p>
+            <Button
+              variant="secondary"
+              size="sm"
+              className="mt-2 shadow-none hover:shadow-none"
+              onClick={() => query.refetch()}
             >
-              <div className="space-y-2">
-                {analysis.evidence.map((item, index) => (
-                  <div
-                    key={`${item.label}-${index}`}
-                    className="rounded-lg border border-line bg-surface px-2.5 py-2"
-                  >
-                    <p className="text-[9px] font-semibold uppercase tracking-[0.07em] text-ink-muted/70">
-                      {item.label}
-                    </p>
-                    <p className="mt-0.5 text-[10.5px] leading-4 text-ink-muted">
-                      {item.value}
-                    </p>
-                    {item.source && (
-                      <p className="mt-1 truncate text-[9px] text-ink-muted/70">
-                        Source: {item.source}
-                      </p>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </Collapsible>
-
-            {analysis.requiredDocuments.length > 0 && (
-              <Collapsible
-                icon={<Wand2 className="size-3.5 text-ink-muted/70" />}
-                title="Documents to gather"
-                count={analysis.requiredDocuments.length}
-              >
-                <ul className="space-y-1.5 rounded-lg border border-line bg-surface px-3 py-2.5">
-                  {analysis.requiredDocuments.map((document, index) => (
-                    <li
-                      key={`${document}-${index}`}
-                      className="flex items-start gap-2 text-[10.5px] leading-4 text-ink-muted"
-                    >
-                      <CheckCircle2 className="mt-0.5 size-3 shrink-0 text-sage-700" />
-                      {document}
-                    </li>
-                  ))}
-                </ul>
-              </Collapsible>
-            )}
+              <RefreshCcw />
+              Try again
+            </Button>
           </div>
+        ) : query.data && analysis ? (
+          <div className="mt-2">
+            <p className="text-[13px] leading-5 text-ink">
+              {analysis.explanation}
+            </p>
 
-          {analysis.uncertainties.length > 0 && (
-            <div className="mt-3 rounded-lg border border-gold-100 bg-gold-50/60 px-2.5 py-2">
-              <p className="text-[9px] font-semibold uppercase tracking-[0.07em] text-gold-700">
-                Verify before submitting
+            <Likelihood analysis={analysis} />
+
+            <div className="mt-2.5 flex items-center justify-between gap-3">
+              <p className="min-w-0 truncate text-[12px] text-ink-muted">
+                {query.data.cached ? "Cached" : "Fresh"} · {query.data.model}
               </p>
-              <ul className="mt-1 space-y-1">
-                {analysis.uncertainties.map((item, index) => (
-                  <li
-                    key={`${item}-${index}`}
-                    className="flex items-start gap-1.5 text-[10px] leading-4 text-gold-800/80"
-                  >
-                    <span className="mt-1.5 size-1 shrink-0 rounded-full bg-gold-600" />
-                    {item}
-                  </li>
-                ))}
-              </ul>
+              <button
+                type="button"
+                onClick={() => refresh.mutate()}
+                aria-busy={refresh.isPending || undefined}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1 text-[12px] font-medium text-ink-muted transition-colors hover:bg-canvas-deep/50 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-500/40"
+              >
+                <RefreshCcw
+                  className={cn(
+                    "size-3.5",
+                    (refresh.isPending || query.isFetching) && "animate-spin",
+                  )}
+                />
+                Refresh
+              </button>
             </div>
-          )}
-
-          {query.data.warning && (
-            <p className="mt-2 text-[10px] text-gold-700">
-              {query.data.warning}
-            </p>
-          )}
-
-          <div className="mt-3 flex items-center justify-between border-t border-line pt-2">
-            <p className="max-w-[320px] text-[9px] leading-4 text-ink-muted/70">
-              {analysis.disclaimer}
-            </p>
-            <span className="shrink-0 text-[9px] text-ink-muted/45">
-              {formatDateTime(query.data.generatedAt)}
-            </span>
           </div>
-        </div>
-      ) : null}
+        ) : null}
+      </section>
+
+      {!query.isError && (
+        <section aria-labelledby="recovery-plan-title">
+          <h3
+            id="recovery-plan-title"
+            className="text-[14px] font-medium text-ink"
+          >
+            Recovery plan
+          </h3>
+
+        {query.isLoading ? (
+          <div className="mt-2 space-y-2 rounded-xl border border-line p-3">
+            <Skeleton className="h-9 w-full rounded-lg" />
+            <Skeleton className="h-9 w-full rounded-lg" />
+            <Skeleton className="h-9 w-full rounded-lg" />
+          </div>
+        ) : query.data && analysis ? (
+          <>
+            <div className="mt-2 overflow-hidden rounded-xl border border-line bg-surface">
+              {analysis.recommendedActions.length === 0 ? (
+                <p className="px-3.5 py-3 text-[13px] text-ink-muted">
+                  No recovery steps were generated for this denial.
+                </p>
+              ) : (
+                analysis.recommendedActions.slice(0, 5).map((action, index) => {
+                  const expanded = openStep === index;
+                  const hasDetails = Boolean(action.details);
+                  return (
+                    <div
+                      key={`${action.action}-${index}`}
+                      className="border-b border-line last:border-b-0"
+                    >
+                      <button
+                        type="button"
+                        aria-expanded={hasDetails ? expanded : undefined}
+                        onClick={() =>
+                          hasDetails &&
+                          setOpenStep(expanded ? null : index)
+                        }
+                        className="flex w-full items-center gap-3 px-3.5 py-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-500/40"
+                      >
+                        <span
+                          className={cn(
+                            "flex size-7 shrink-0 items-center justify-center rounded-full text-[12px] font-medium",
+                            index === 0
+                              ? "bg-ink text-surface"
+                              : "border border-line bg-surface text-ink-muted",
+                          )}
+                        >
+                          {index + 1}
+                        </span>
+                        <span className="min-w-0 flex-1 text-[13px] font-medium leading-5 text-ink">
+                          {action.action}
+                        </span>
+                        {hasDetails && (
+                          <ChevronDown
+                            className={cn(
+                              "size-4 shrink-0 text-ink-muted transition-transform",
+                              expanded && "rotate-180",
+                            )}
+                          />
+                        )}
+                      </button>
+                      {expanded && action.details && (
+                        <p className="px-3.5 pb-3 pl-[3.4rem] text-[13px] leading-5 text-ink-muted">
+                          {action.details}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+            <p className="mt-2 flex items-start gap-1.5 text-[12px] leading-4 text-ink-muted">
+              <ShieldCheck className="mt-0.5 size-3.5 shrink-0" />
+              A person should confirm each step before anything is sent.
+            </p>
+          </>
+          ) : null}
+        </section>
+      )}
     </div>
   );
 }
 
-function SuccessChance({ analysis }: { analysis: DenialAnalysis }) {
+function Likelihood({ analysis }: { analysis: DenialAnalysis }) {
   const style = CHANCE_STYLES[analysis.successChance];
+  const Icon = style.icon;
+
   return (
     <div
       className={cn(
-        "mt-3 flex items-start gap-3 rounded-lg border px-3 py-2.5",
+        "mt-3 flex items-start gap-2 rounded-lg border px-3 py-2.5",
         style.bg,
         style.border,
       )}
     >
-      <div className="flex gap-1 pt-1">
-        {[0, 1, 2].map((index) => (
-          <span
-            key={index}
-            className={cn(
-              "h-5 w-1.5 rounded-full",
-              index < style.bars ? style.bar : "bg-surface/90",
-            )}
-          />
-        ))}
-      </div>
-      <div className="min-w-0">
-        <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-ink-muted">
-          Success likelihood
-        </p>
-        <p className={cn("text-[12px] font-semibold", style.text)}>
-          {style.label}
-        </p>
-        <p className="mt-0.5 text-[10px] leading-4 text-ink-muted">
-          {analysis.successReason}
-        </p>
-      </div>
+      <Icon className={cn("mt-0.5 size-4 shrink-0", style.text)} />
+      <p className="text-[13px] leading-5 text-ink-muted">
+        <span className={cn("font-medium", style.text)}>
+          {style.label} chance of recovery.
+        </span>{" "}
+        {analysis.successReason}
+      </p>
     </div>
-  );
-}
-
-function Collapsible({
-  title,
-  count,
-  icon,
-  children,
-}: {
-  title: string;
-  count: number;
-  icon: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <details className="group rounded-lg border border-line bg-canvas-deep/40">
-      <summary className="flex cursor-pointer list-none items-center gap-1.5 px-2.5 py-2 text-[10px] font-semibold text-ink-muted [&::-webkit-details-marker]:hidden">
-        {icon}
-        {title}
-        <span className="rounded-full bg-surface px-1.5 text-[9px] font-semibold text-ink-muted/70 ring-1 ring-inset ring-line">
-          {count}
-        </span>
-        <ChevronDown className="ml-auto size-3 text-ink-muted/70 transition-transform group-open:rotate-180" />
-      </summary>
-      <div className="px-2.5 pb-2.5">{children}</div>
-    </details>
   );
 }

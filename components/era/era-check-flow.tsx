@@ -165,27 +165,33 @@ export function EraCheckFlow({
 
   return (
     <div className={cn("flex flex-col", compact ? "gap-3" : "gap-4")}>
-      <div className="flex items-center justify-between gap-2 rounded-lg border border-line bg-canvas-deep/40 px-3 py-2.5">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface text-gold-700 shadow-sm ring-1 ring-inset ring-line">
-            <Activity className="size-4" />
-          </span>
-          <div className="min-w-0">
-            <p className="truncate text-[12px] font-semibold text-ink">
-              {claim.patientName}
-            </p>
-            <p className="truncate text-[10.5px] text-ink-muted">
-              {claim.insurerLabel} · {formatCurrency(claim.amountBilled)} billed
-            </p>
+      {!compact && (
+        <div className="flex items-center justify-between gap-2 rounded-lg border border-line bg-canvas-deep/40 px-3 py-2.5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface text-gold-700 ring-1 ring-inset ring-line">
+              <Activity className="size-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-[12px] font-medium text-ink">
+                {claim.patientName}
+              </p>
+              <p className="truncate text-[12px] text-ink-muted">
+                {claim.insurerLabel} · {formatCurrency(claim.amountBilled)} billed
+              </p>
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <StatusBadge
+              status={claim.status}
+              dot={false}
+              className="hidden sm:inline-flex"
+            />
+            <span className="rounded-md border border-line bg-surface px-1.5 py-0.5 font-mono text-[12px] font-medium text-ink-muted">
+              #{shortId(claim.id)}
+            </span>
           </div>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <StatusBadge status={claim.status} dot={false} className="hidden sm:inline-flex" />
-          <span className="rounded-md border border-line bg-surface px-1.5 py-0.5 font-mono text-[9.5px] font-semibold tracking-wider text-ink-muted/70">
-            #{shortId(claim.id)}
-          </span>
-        </div>
-      </div>
+      )}
 
       {phase === "connecting" && (
         <div className="overflow-hidden rounded-xl border border-line bg-gold-50/35">
@@ -197,15 +203,15 @@ export function EraCheckFlow({
                   <RefreshCcw className="relative size-3.5 animate-spin [animation-duration:1.6s]" />
                 </span>
                 <div>
-                  <p className="text-[12px] font-semibold text-gold-900">
+                  <p className="text-[12px] font-medium text-gold-900">
                     Contacting {claim.insurerLabel}
                   </p>
-                  <p className="text-[10.5px] text-gold-700/80">
+                  <p className="text-[12px] text-gold-700/80">
                     Simulated ERA 835 transaction
                   </p>
                 </div>
               </div>
-              <span className="rounded-full border border-gold-200 bg-surface px-2 py-0.5 text-[10px] font-bold tabular-nums text-gold-700">
+              <span className="rounded-full border border-gold-200 bg-surface px-2 py-0.5 text-[12px] font-medium tabular-nums text-gold-700">
                 {Math.min(99, progress)}%
               </span>
             </div>
@@ -225,10 +231,10 @@ export function EraCheckFlow({
                   <div
                     key={step.label}
                     className={cn(
-                      "flex items-center gap-2 rounded-lg px-2 py-1.5 text-[11px] transition-colors",
-                      active && "bg-surface/80 text-ink shadow-sm",
+                      "flex items-center gap-2 rounded-lg px-2 py-1.5 text-[12px] transition-colors",
+                      active && "bg-surface/80 text-ink",
                       complete && "text-ink-muted",
-                      !active && !complete && "text-ink-muted/70",
+                      !active && !complete && "text-ink-muted",
                     )}
                   >
                     <span
@@ -239,7 +245,7 @@ export function EraCheckFlow({
                         active && "border-gold-200 bg-gold-50 text-gold-700",
                         !active &&
                           !complete &&
-                          "border-line bg-surface text-ink-muted/45",
+                          "border-line bg-surface text-ink-muted",
                       )}
                     >
                       {complete ? (
@@ -253,9 +259,9 @@ export function EraCheckFlow({
                     {step.label}
                     {active && (
                       <span className="ml-auto flex items-center gap-0.5">
-                        <span className="size-0.5 animate-bounce rounded-full bg-gold-600 [animation-delay:0ms]" />
-                        <span className="size-0.5 animate-bounce rounded-full bg-gold-600 [animation-delay:120ms]" />
-                        <span className="size-0.5 animate-bounce rounded-full bg-gold-600 [animation-delay:240ms]" />
+                        <span className="size-0.5 animate-soft-pulse rounded-full bg-gold-600 [animation-delay:0ms]" />
+                        <span className="size-0.5 animate-soft-pulse rounded-full bg-gold-600 [animation-delay:120ms]" />
+                        <span className="size-0.5 animate-soft-pulse rounded-full bg-gold-600 [animation-delay:240ms]" />
                       </span>
                     )}
                   </div>
@@ -263,7 +269,7 @@ export function EraCheckFlow({
               })}
             </div>
           </div>
-          <div className="border-t border-gold-100 bg-surface/60 px-4 py-2 text-[10px] text-ink-muted/70">
+          <div className="border-t border-gold-100 bg-surface/60 px-4 py-2 text-[12px] text-ink-muted">
             Secure simulated connection · no live payer is contacted
           </div>
         </div>
@@ -276,16 +282,16 @@ export function EraCheckFlow({
               <AlertCircle className="size-4" />
             </span>
             <div>
-              <p className="text-[12.5px] font-semibold text-clay-800">
+              <p className="text-[13px] font-medium text-clay-800">
                 The status check did not complete
               </p>
-              <p className="mt-0.5 text-[11px] leading-5 text-clay-700/80">
+              <p className="mt-0.5 text-[12px] leading-5 text-clay-700/80">
                 {error ?? "The payer connection timed out."}
               </p>
             </div>
           </div>
           <div className="mt-3 flex justify-end gap-2">
-            <Button variant="secondary" size="sm" onClick={retry}>
+            <Button variant="secondary" size="sm" className="shadow-none hover:shadow-none" onClick={retry}>
               <RefreshCcw />
               Try again
             </Button>
@@ -300,22 +306,22 @@ export function EraCheckFlow({
               <div className="flex flex-col items-center px-5 pb-4 pt-6 text-center">
                 <div className="relative flex size-14 items-center justify-center">
                   <span className="absolute inset-0 animate-ring-pulse rounded-full bg-sage-400/30" />
-                  <span className="relative flex size-12 items-center justify-center rounded-full bg-sage-600 text-white shadow-lg shadow-sage-600/20">
+                  <span className="relative flex size-12 items-center justify-center rounded-full bg-sage-600 text-white">
                     <CheckCircle2 className="size-6" />
                   </span>
                 </div>
-                <p className="mt-3 text-[10px] font-bold uppercase tracking-[0.14em] text-sage-700">
+                <p className="mt-3 text-[12px] font-medium text-sage-700">
                   Payment received
                 </p>
-                <p className="mt-1 text-[32px] font-bold tracking-[-0.04em] text-sage-700 tabular-nums">
+                <p className="mt-1 text-[32px] font-medium tracking-[-0.03em] text-sage-700 tabular-nums">
                   {formatCurrency(mock.amountPaid ?? "0")}
                 </p>
-                <p className="mt-0.5 text-[11px] text-sage-800/70">
+                <p className="mt-0.5 text-[12px] text-sage-800/70">
                   {paidPercent}% of the {formatCurrency(claim.amountBilled)} billed
                 </p>
               </div>
               <div className="border-t border-sage-100 bg-surface/70 px-4 py-3">
-                <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-[10.5px]">
+                <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-[12px]">
                   <Meta label="Payer" value={claim.insurerLabel} />
                   <Meta label="Payment date" value={formatDate(mock.paidDate)} />
                   <Meta
@@ -336,35 +342,35 @@ export function EraCheckFlow({
           )}
 
           {mock.status === "DENIED" && (
-            <div className="animate-shake overflow-hidden rounded-xl border border-clay-200/80 bg-clay-50/35">
+            <div className="animate-fade-in overflow-hidden rounded-xl border border-clay-200/80 bg-clay-50/35">
               <div className="flex items-start gap-3 px-4 pb-3 pt-4">
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-clay-100 text-clay-700">
                   <XCircle className="size-5" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.13em] text-clay-700">
+                  <p className="text-[12px] font-medium text-clay-700">
                     Claim denied
                   </p>
-                  <p className="mt-1 text-[13px] font-semibold leading-5 text-clay-800">
+                  <p className="mt-1 text-[13px] font-medium leading-5 text-clay-800">
                     {mock.denialReason ?? "Payer denial"}
                   </p>
                   <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                    <span className="rounded border border-clay-200 bg-surface px-1.5 py-0.5 font-mono text-[10px] font-semibold text-clay-700">
+                    <span className="rounded border border-clay-200 bg-surface px-1.5 py-0.5 font-mono text-[12px] font-medium text-clay-700">
                       {mock.denialCode ?? "CO-?"}
                     </span>
-                    <span className="text-[10.5px] text-clay-800/70">
+                    <span className="text-[12px] text-clay-800">
                       {formatDate(respondedClaim?.denialDate)}
                     </span>
                   </div>
                 </div>
               </div>
               <div className="border-t border-clay-100 bg-surface/70 px-4 py-3">
-                <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-[10.5px]">
+                <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-[12px]">
                   <Meta label="Payer" value={claim.insurerLabel} />
                   <Meta
                     label="Appeal deadline"
                     value={formatDate(respondedClaim?.appealDeadline ?? claim.appealDeadline)}
-                    valueClassName="text-clay-700 font-semibold"
+                    valueClassName="text-clay-700 font-medium"
                   />
                   <Meta
                     label="ERA 835 reference"
@@ -376,12 +382,12 @@ export function EraCheckFlow({
                 </div>
                 <div className="mt-3 flex items-start gap-2 rounded-lg border border-gold-100 bg-gold-50/70 px-2.5 py-2">
                   <Sparkles className="mt-0.5 size-3.5 shrink-0 text-gold-700" />
-                  <p className="text-[10.5px] leading-4 text-gold-900">
+                  <p className="text-[12px] leading-4 text-gold-900">
                     AI is analyzing this denial and preparing recovery steps
                     {[0, 1, 2].map((dot) => (
                       <span
                         key={dot}
-                        className="ml-0.5 inline-block animate-bounce text-gold-700"
+                        className="ml-0.5 inline-block animate-soft-pulse text-gold-700"
                         style={{ animationDelay: `${dot * 120}ms` }}
                       >
                         .
@@ -400,19 +406,19 @@ export function EraCheckFlow({
                   <Clock3 className="size-5" />
                 </span>
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.13em] text-gold-700">
+                  <p className="text-[12px] font-medium text-gold-700">
                     Still processing
                   </p>
-                  <p className="mt-1 text-[13px] font-semibold leading-5 text-gold-800">
+                  <p className="mt-1 text-[13px] font-medium leading-5 text-gold-800">
                     {claim.insurerLabel} is still reviewing this claim.
                   </p>
-                  <p className="mt-0.5 text-[11px] text-gold-800/70">
+                  <p className="mt-0.5 text-[12px] text-gold-800">
                     Check again in 2–3 days. The claim remains pending.
                   </p>
                 </div>
               </div>
               <div className="border-t border-gold-100 bg-surface/70 px-4 py-3">
-                <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-[10.5px]">
+                <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-[12px]">
                   <Meta label="ERA status" value="PENDING ADJUDICATION" mono />
                   <Meta
                     label="ERA 835 reference"
@@ -428,11 +434,11 @@ export function EraCheckFlow({
           )}
 
           <div className="flex items-center justify-between rounded-lg border border-line bg-canvas-deep/40 px-3 py-2">
-            <div className="flex items-center gap-2 text-[10px] text-ink-muted">
+            <div className="flex items-center gap-2 text-[12px] text-ink-muted">
               <ShieldCheck className="size-3.5 text-sage-700" />
               Simulated ERA 835 response · no live payer was contacted
             </div>
-            <span className="font-mono text-[9px] font-semibold uppercase tracking-wider text-ink-muted/45">
+            <span className="font-mono text-[12px] font-medium text-ink-muted">
               835
             </span>
           </div>
@@ -440,13 +446,17 @@ export function EraCheckFlow({
           {(onOpenClaim || mock.status === "PENDING") && (
             <div className="flex items-center justify-end gap-2">
               {mock.status === "PENDING" && (
-                <Button variant="secondary" size="sm" onClick={retry}>
+                <Button variant="secondary" size="sm" className="shadow-none hover:shadow-none" onClick={retry}>
                   <RefreshCcw />
                   Check again
                 </Button>
               )}
               {onOpenClaim && (
-                <Button size="sm" onClick={onOpenClaim}>
+                <Button
+                  size="sm"
+                  className="shadow-none hover:shadow-none"
+                  onClick={onOpenClaim}
+                >
                   {mock.status === "DENIED" ? (
                     <>
                       <Sparkles />
@@ -488,14 +498,14 @@ function Meta({
 }) {
   return (
     <div className="min-w-0">
-      <p className="text-[9px] font-semibold uppercase tracking-[0.08em] text-ink-muted/70">
+      <p className="text-[12px] font-medium text-ink-muted">
         {label}
       </p>
       <div className="flex items-center gap-1">
         <p
           className={cn(
-            "truncate text-[10.5px] font-medium text-ink",
-            mono && "font-mono text-[10px]",
+            "truncate text-[12px] font-medium text-ink",
+            mono && "font-mono text-[12px]",
             valueClassName,
           )}
           title={value}
@@ -506,10 +516,10 @@ function Meta({
           <button
             type="button"
             onClick={onCopy}
-            className="text-ink-muted/45 transition-colors hover:text-ink-muted"
+            className="text-ink-muted transition-colors hover:text-ink"
             aria-label={`Copy ${label}`}
           >
-            <ClipboardCopy className="size-2.5" />
+            <ClipboardCopy className="size-3.5" />
           </button>
         )}
       </div>

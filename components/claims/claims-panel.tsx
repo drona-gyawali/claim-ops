@@ -15,7 +15,6 @@ import { ClaimsTable, type SortKey, type SortState } from "@/components/claims/c
 import { LoadMore } from "@/components/claims/load-more";
 import { STATUS_ORDER } from "@/lib/formatters";
 import type { Claim, ClaimFilters } from "@/lib/types";
-import { useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
 
 interface ClaimsPanelProps {
@@ -28,6 +27,8 @@ interface ClaimsPanelProps {
   dimmed: boolean;
   hasMore: boolean;
   error: Error | null;
+  sort: SortState | null;
+  onSort: (key: SortKey) => void;
   onFilterChange: (patch: Partial<ClaimFilters>) => void;
   onClearFilters: () => void;
   onRetry: () => void;
@@ -37,7 +38,7 @@ interface ClaimsPanelProps {
   onDownload: (claim: Claim) => void;
 }
 
-function sortClaims(claims: Claim[], sort: SortState | null): Claim[] {
+export function sortClaims(claims: Claim[], sort: SortState | null): Claim[] {
   if (!sort) return claims;
   const direction = sort.direction === "asc" ? 1 : -1;
   return [...claims].sort((a, b) => {
@@ -80,6 +81,8 @@ export function ClaimsPanel({
   dimmed,
   hasMore,
   error,
+  sort,
+  onSort,
   onFilterChange,
   onClearFilters,
   onRetry,
@@ -88,25 +91,6 @@ export function ClaimsPanel({
   onEraCheck,
   onDownload,
 }: ClaimsPanelProps) {
-  const [sort, setSort] = useState<SortState | null>({
-    key: "deadline",
-    direction: "asc",
-  });
-
-  const sorted = useMemo(() => sortClaims(claims, sort), [claims, sort]);
-
-  const handleSort = (key: SortKey) => {
-    setSort((previous) => {
-      if (!previous || previous.key !== key) {
-        return { key, direction: "asc" };
-      }
-      if (previous.direction === "asc") {
-        return { key, direction: "desc" };
-      }
-      return null;
-    });
-  };
-
   const hasFilters = Boolean(
     filters.search ||
       (filters.status && filters.status !== "ALL") ||
@@ -166,10 +150,10 @@ export function ClaimsPanel({
             )}
           >
             <ClaimsTable
-              claims={sorted}
+              claims={claims}
               activeClaimId={activeClaimId}
               sort={sort}
-              onSort={handleSort}
+              onSort={onSort}
               onOpenClaim={onOpenClaim}
               onEraCheck={onEraCheck}
               onDownload={onDownload}

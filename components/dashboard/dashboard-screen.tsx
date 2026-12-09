@@ -6,7 +6,8 @@ import { AlertCircle, RefreshCcw } from "lucide-react";
 import { toast } from "sonner";
 import { KpiCardGrid } from "@/components/dashboard/kpi-card-grid";
 import { DashboardSkeleton } from "@/components/dashboard/dashboard-skeleton";
-import { ClaimsPanel } from "@/components/claims/claims-panel";
+import { ClaimsPanel, sortClaims } from "@/components/claims/claims-panel";
+import type { SortKey, SortState } from "@/components/claims/claims-table";
 import { ClaimDetailSheet } from "@/components/claim-detail/claim-detail-sheet";
 import { EraCheckDialog } from "@/components/era/era-check-dialog";
 import { Button } from "@/components/ui/button";
@@ -49,6 +50,10 @@ export function DashboardScreen() {
 
   const claimId = searchParams.get("claim");
   const [eraClaim, setEraClaim] = useState<Claim | null>(null);
+  const [sort, setSort] = useState<SortState | null>({
+    key: "deadline",
+    direction: "asc",
+  });
 
   const dashboard = useDashboard();
   const claimsQuery = useClaims(filters);
@@ -57,6 +62,7 @@ export function DashboardScreen() {
     () => claimsQuery.data?.pages.flatMap((page) => page.claims) ?? [],
     [claimsQuery.data],
   );
+  const sortedClaims = useMemo(() => sortClaims(claims, sort), [claims, sort]);
   const total = claimsQuery.data?.pages[0]?.total ?? 0;
 
   const initialLoading =
@@ -102,6 +108,22 @@ export function DashboardScreen() {
 
   const closeClaim = () => {
     updateUrl((params) => params.delete("claim"));
+  };
+
+  const navigateClaim = (claim: Claim) => {
+    updateUrl((params) => params.set("claim", claim.id));
+  };
+
+  const handleSort = (key: SortKey) => {
+    setSort((previous) => {
+      if (!previous || previous.key !== key) {
+        return { key, direction: "asc" };
+      }
+      if (previous.direction === "asc") {
+        return { key, direction: "desc" };
+      }
+      return null;
+    });
   };
 
   const handleDownload = (claim: Claim) => {
@@ -154,7 +176,7 @@ export function DashboardScreen() {
 
       <div className="mt-4">
         <ClaimsPanel
-          claims={claims}
+          claims={sortedClaims}
           total={total}
           filters={filters}
           activeClaimId={claimId}
@@ -167,6 +189,8 @@ export function DashboardScreen() {
               ? (claimsQuery.error as Error)
               : null
           }
+          sort={sort}
+          onSort={handleSort}
           onFilterChange={handleFilterChange}
           onClearFilters={clearFilters}
           onRetry={() => claimsQuery.refetch()}
@@ -177,7 +201,12 @@ export function DashboardScreen() {
         />
       </div>
 
-      <ClaimDetailSheet claimId={claimId} onClose={closeClaim} />
+      <ClaimDetailSheet
+        claimId={claimId}
+        claims={sortedClaims}
+        onNavigateClaim={navigateClaim}
+        onClose={closeClaim}
+      />
 
       <EraCheckDialog
         claim={eraClaim}

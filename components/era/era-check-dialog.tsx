@@ -37,7 +37,7 @@ export function EraCheckDialog({
               <div>
                 <div className="flex items-center gap-2">
                   <DialogTitle>ERA 835 status check</DialogTitle>
-                  <Badge variant="neutral" className="text-[9px] uppercase tracking-[0.08em]">
+                  <Badge variant="neutral" className="text-[12px] font-medium">
                     Simulated
                   </Badge>
                 </div>
