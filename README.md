@@ -1333,17 +1333,6 @@ npm run test:coverage
 npm run build
 ```
 
-### Verify the duplicate workflow end to end
-
-With the app running, use the verification script to exercise the real HTTP API:
-
-```bash
-npm run verify:duplicate
-npm run verify:duplicate -- --keep
-```
-
-The script creates a disposable claim, denies it with `CO-18`, voids it through `POST /api/claims/:id/duplicate`, and checks the stored status, audit entry, dashboard totals, active/archived queue visibility, and repeated-click idempotency. It deletes the claim afterward unless `--keep` is passed; with `--keep`, filter the dashboard to status **Voided** to inspect the result in the UI.
-
 ### Test coverage
 
 The current suite contains **148 tests across 14 files** (10 unit suites and 4
