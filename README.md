@@ -1,21 +1,33 @@
-# Athon Billing — Backend API
+# Athon Billing
 
-AI-powered claims management for Texas community behavioral health centers.
+Claims operations and payment reconciliation workspace for Texas community behavioral health centers.
 
-**Stack:** Next.js 15 App Router API routes · PostgreSQL · Drizzle ORM · Zod · Vercel AI SDK
+**Stack:** Next.js 15 App Router (React 19 UI + API route handlers) · PostgreSQL 16 · Drizzle ORM · Zod · TanStack Query · Tailwind CSS · Vercel AI SDK
 
-The backend manages the full claim lifecycle, calculates payer-specific filing and appeal deadlines, records an audit history, generates downloadable PDF reports, and provides structured AI-assisted denial guidance with deterministic fallbacks.
+Athon Billing gives a billing team one place to answer four questions:
+
+1. **What needs attention now?** — claims are ranked by the earliest filing, correction, or appeal deadline that applies to their current status.
+2. **What does the payer require?** — payer rules, prior-authorization requirements, portals, appeal windows, and source URLs are stored with the claim.
+3. **What should we do next?** — run a simulated ERA 835 status check, correct a code, resubmit, appeal, or record a payment.
+4. **What money is actually recoverable?** — payment reconciliation separates contractual write-offs and patient responsibility from denied amounts, underpayments, and unexplained differences.
+
+> **Demo application.** Payer responses, appeal receipts, and payment traces are simulated locally. No live payer, clearinghouse, or bank is contacted. The app uses synthetic data and has no authentication. Do not use it with real PHI.
 
 ---
 
 ## Contents
 
+- [What we do](#what-we-do)
+- [Product surfaces](#product-surfaces)
 - [Endpoint index](#endpoint-index)
 - [Quick start](#quick-start)
+- [Demo walkthrough](#demo-walkthrough)
 - [Environment variables](#environment-variables)
 - [API conventions](#api-conventions)
 - [Claims API](#claims-api)
 - [Admin API](#admin-api)
+- [Mock ERA 835 simulator](#mock-era-835-simulator)
+- [Payment reconciliation](#payment-reconciliation)
 - [Dashboard API](#dashboard-api)
 - [AI API](#ai-api)
 - [Deadline engine and payer rules](#deadline-engine-and-payer-rules)
@@ -24,7 +36,70 @@ The backend manages the full claim lifecycle, calculates payer-specific filing a
 - [AI caching and fallback behavior](#ai-caching-and-fallback-behavior)
 - [Seed data](#seed-data)
 - [Testing and CI](#testing-and-ci)
-- [Operational notes](#operational-notes)
+- [Operational notes and design decisions](#operational-notes-and-design-decisions)
+
+---
+
+## What we do
+
+Athon Billing is a revenue-cycle workspace for small behavioral health billing teams. It is built around the real constraints of Texas Medicaid and commercial behavioral health claims:
+
+- **Deadline-first triage.** A 95-day Texas Medicaid filing window, a 120-day appeal window, and a shorter correction window can all be running at once. The queue always opens on the most urgent applicable clock.
+- **Payer-specific rules.** The app stores filing, corrected-claim, and appeal windows per payer, along with prior-auth requirements, retro-auth policy, payer portals, and official source links.
+- **Denial resolution.** Denials are classified into coding, prior auth, eligibility, timely filing, duplicate, not covered, or missing information. Each type gets a different next action.
+- **Payer response simulation.** Billing staff can run an ERA 835-style status check that returns Paid, Denied, or still Processing using a realistic per-payer denial mix.
+- **Payment reconciliation.** A payment is not just "paid" or "not paid." The app tracks the contractual adjustment, patient responsibility, denied amount, underpayment, and unexplained remainder so only genuinely recoverable money is treated as at risk.
+- **Auditability.** Claim creation, status changes, corrections, appeals, ERA checks, and reconciliation reviews are written to an audit log with an actor and timestamp.
+- **Decision support.** Denial analysis and appeal letters are grounded in the claim record. A deterministic rule-based engine works without any AI key.
+
+### Who it is for
+
+- Behavioral health billing specialists working denials and aging claims
+- Revenue-cycle leads who need a daily work queue and recoverable-revenue view
+- Practice managers who need payer-specific deadline context without maintaining a spreadsheet
+
+### What this is not
+
+- Not a production clearinghouse or payer gateway
+- Not a substitute for payer portals, contracts, or clinical documentation
+- Not a system of record for PHI
+- Not legal, medical, or billing advice
+
+---
+
+## Product surfaces
+
+| Route | Surface | What it does |
+|---|---|---|
+| `/` | Claims dashboard | KPI cards, searchable/filterable claim queue sorted by deadline, inline ERA check, PDF report download |
+| `/?claim=<uuid>` | Claim detail sheet | Deadline strip, next best action, denial analysis, code fix, appeal packet, payment reconciliation, payer intelligence, audit timeline |
+| `/admin` | Admin console | Queue/manual update, create claim, and payer status check tabs |
+
+### Claims dashboard
+
+- KPI cards for total claims, paid, pending, denied, in-appeal, corrected, resubmitted, appeal denied, total billed, total paid, recoverable at risk, urgent, and expired.
+- Claims sort by earliest applicable deadline by default, with column sorting available.
+- Filters: patient search, status, insurer, and urgency.
+- Payer status can be checked directly from a Pending or Resubmitted row.
+- Opening a claim is URL-addressable through `?claim=<uuid>`, so a claim can be bookmarked or shared.
+- The claim sheet supports previous/next navigation with the arrow keys (or `j`/`k`) and an expanded layout.
+
+### Claim detail sheet
+
+- **Next best action** chosen from the claim status and denial type: check payer status, fix the code, resubmit, appeal, open the payer portal, mark duplicate with an audit note, or download the report.
+- **Deadline strip** showing the primary deadline, days remaining, urgency, source URL, and verification date.
+- **Denial analysis** with evidence, recommended actions, required documents, success likelihood, uncertainties, and official payer references.
+- **Code fix card** for coding-error and missing-information denials.
+- **Appeal packet** with a generated letter, edit/copy/download controls, simulated in-app submission, receipt numbers, and an audit entry.
+- **Payment reconciliation** with the five money buckets, recoverable amount, classification source, reviewer, and note.
+- **Payer intelligence**: prior-auth stance, retro-auth stance, portal, and payer-specific guidance.
+- **Audit timeline** for every action on the claim.
+
+### Admin console
+
+- **Queue** — manually update status, payment, or denial details when a human decision overrides the simulated payer response.
+- **New claim** — create a claim with server-derived payer label and filing deadline.
+- **Status check** — select a Pending or Resubmitted claim and run the mock ERA 835 response.
 
 ---
 
@@ -37,11 +112,12 @@ The backend manages the full claim lifecycle, calculates payer-specific filing a
 | `GET` | `/api/claims/:id` | Claim detail, payer intelligence, and audit history |
 | `PATCH` | `/api/claims/:id` | Update status, denial details, or amount paid |
 | `DELETE` | `/api/claims/:id` | Delete a claim and its related records |
+| `PATCH` | `/api/claims/:id/reconciliation` | Save a payment-reconciliation classification |
 | `POST` | `/api/claims/:id/fix` | Apply a coding correction |
 | `POST` | `/api/claims/:id/appeal` | Record a submitted appeal |
 | `GET` | `/api/claims/:id/pdf` | Download a claim report PDF |
 | `POST` | `/api/admin/claims` | Create a claim from the admin form |
-| `POST` | `/api/admin/claims/:id/check` | Run the mock insurance status check |
+| `POST` | `/api/admin/claims/:id/check` | Run the mock ERA 835 insurance status check |
 | `PATCH` | `/api/admin/claims/:id` | Manually update or override a claim |
 | `GET` | `/api/dashboard` | Dashboard totals and urgency counts |
 | `POST` | `/api/ai/suggest` | Structured denial analysis |
@@ -50,6 +126,10 @@ The backend manages the full claim lifecycle, calculates payer-specific filing a
 
 All endpoints except the PDF return JSON. The PDF endpoint returns
 `application/pdf` as an attachment.
+
+The reconciliation classification is embedded in every claim response under the
+`reconciliation*` fields. The dedicated endpoint only writes a new review; there
+is no separate GET.
 
 ---
 
@@ -71,9 +151,13 @@ npm run db:seed
 npm run dev
 ```
 
-The API runs at `http://localhost:3000`. The root page lists the available endpoints.
+Open:
 
-If you already have PostgreSQL running, set `DATABASE_URL` in `.env.local` and skip `docker compose up -d`.
+- `http://localhost:3000` — claims dashboard
+- `http://localhost:3000/admin` — admin console
+
+If you already have PostgreSQL running, set `DATABASE_URL` in `.env.local` and
+skip `docker compose up -d`.
 
 ### Database setup
 
@@ -86,6 +170,20 @@ If you already have PostgreSQL running, set `DATABASE_URL` in `.env.local` and s
 | `npm run db:push` | Push the schema directly to the database (development only) |
 
 `SEED_RESET=1` is equivalent to `--reset`.
+
+---
+
+## Demo walkthrough
+
+A good five-minute tour:
+
+1. Open `/` and look at the KPI cards. **At risk** is not simply billed minus paid; it includes only recoverable money once a payment has been classified.
+2. Filter urgency to **RED** and sort by deadline to see the work queue.
+3. Open a Pending claim. The next action is **Check status**. Run the simulated ERA 835 check.
+4. If the response is **Paid**, open the claim and review **Payment reconciliation**. The contractual adjustment from the mock 835 is shown separately from recoverable amounts.
+5. If the response is **Denied**, review the denial analysis, apply a code fix when appropriate, or generate and submit an appeal packet.
+6. Open `/admin` and try the **New claim** and **Status check** tabs. Every write appears in the claim audit timeline.
+7. Download the PDF report to see deadlines, payer guidance, AI analysis, and the reconciliation breakdown in one document.
 
 ---
 
@@ -102,7 +200,7 @@ If you already have PostgreSQL running, set `DATABASE_URL` in `.env.local` and s
 | `NEXT_PUBLIC_APP_URL` | No | Public app URL, useful for links and deployment |
 | `NODE_ENV` | No | Standard Node environment |
 
-Without an API key, or with `AI_DISABLE_EXTERNAL=true`, the AI endpoints still work using a deterministic rules engine. This is the default for local development and CI, so no paid API key is required.
+Without an API key, or with `AI_DISABLE_EXTERNAL=true`, the AI endpoints still work using a deterministic rules engine. This is the recommended setup for local development and CI, so no paid API key is required.
 
 ---
 
@@ -129,7 +227,7 @@ Error responses use this shape; `details` is included for validation failures:
 }
 ```
 
-Audit entries use the optional `x-user-name` request header as the actor. When the header is absent, the actor is `system`.
+Audit entries use the optional `x-user-name` request header as the actor. When the header is absent, the actor is `system`. The web UI sends `Adi · Billing` as the demo actor.
 
 ### Pagination
 
@@ -196,6 +294,24 @@ curl -X PATCH "http://localhost:3000/api/claims/$CLAIM_ID" \
   -H "content-type: application/json" \
   -d '{"amountPaid": "320.00"}'
 
+# Save a payment reconciliation review (paid claims only)
+curl -X PATCH "http://localhost:3000/api/claims/$CLAIM_ID/reconciliation" \
+  -H "content-type: application/json" \
+  -H "x-user-name: billing-reviewer" \
+  -d '{
+    "contractualAdjustment": 100.00,
+    "patientResponsibility": 40.00,
+    "deniedAmount": 50.00,
+    "underpayment": 30.00,
+    "expectedAllowed": 1710.00,
+    "note": "Checked against the ERA 835."
+  }'
+
+# Run the mock payer status check (Pending or Resubmitted claims only)
+curl -X POST "http://localhost:3000/api/admin/claims/$CLAIM_ID/check" \
+  -H "content-type: application/json" \
+  -d '{}'
+
 # Analyze a denial (uses cache unless refresh is true)
 curl -X POST "http://localhost:3000/api/ai/suggest" \
   -H "content-type: application/json" \
@@ -217,7 +333,7 @@ Linux, `export CLAIM_ID="..."` before running the examples.
 
 `POST /api/claims`
 
-Creates a claim with status `PENDING`, calculates the filing deadline, stores the deadline source URL and payer-rule verification date, and writes a `CLAIM_CREATED` audit entry in the same database transaction.
+Creates a claim with status `PENDING`, calculates the filing deadline, stores the deadline source URL and payer-rule verification date, and writes a `CLAIM_CREATED` audit entry in the same database transaction. `amountPaid` starts at `0.00`; no payment classification is created.
 
 #### Request body
 
@@ -249,6 +365,7 @@ Creates a claim with status `PENDING`, calculates the filing deadline, stores th
 - `urgency`
 - `primaryDeadline`
 - `deadlines`
+- all reconciliation fields, initially `null`
 
 Validation failures return `400`.
 
@@ -317,6 +434,22 @@ Returns one claim with all list fields plus payer intelligence and audit history
 
 Each audit entry includes `action`, `fromStatus`, `toStatus`, `note`, `actor`, and `createdAt`.
 
+The claim also carries the persisted reconciliation fields:
+
+- `reconciliationContractualAdjustment`
+- `reconciliationPatientResponsibility`
+- `reconciliationDeniedAmount`
+- `reconciliationUnderpayment`
+- `reconciliationExpectedAllowed`
+- `reconciliationSource`
+- `reconciliationNote`
+- `reconciliationReviewedBy`
+- `reconciliationReviewedAt`
+
+Use `paymentReconciliation()` on the server (or the claim sheet/PDF) to derive the
+standard breakdown. The API stores the raw classification fields, not a nested
+computed object.
+
 Returns `404` if the claim does not exist.
 
 ---
@@ -349,8 +482,93 @@ At least one field is required.
 - Changing status to `RESUBMITTED` sets `resubmittedAt`
 - Status changes write `STATUS_CHANGED`; other updates write `CLAIM_UPDATED`
 - The claim update and audit entry commit or roll back together
+- Updating `amountPaid` does **not** create a reconciliation classification. A paid claim without one uses the recorded-payment fallback described in [Payment reconciliation](#payment-reconciliation)
 
 Returns `200` with the enriched claim, `400` for validation errors, or `404` if the claim does not exist.
+
+---
+
+### Save a payment reconciliation
+
+`PATCH /api/claims/:id/reconciliation`
+
+Saves a billing review of how the unpaid portion of a **paid** claim should be classified. This is the write endpoint behind the Payment reconciliation panel.
+
+The endpoint:
+
+- Requires the claim status to be `PAID`; any other status returns `400`
+- Locks the claim row and writes the classification and audit entry in one transaction
+- Rejects negative amounts and classification totals above the remaining balance
+- Computes the unexplained remainder server-side
+- Stores the source as `MANUAL`, with the current actor and timestamp
+- Writes a `RECONCILIATION_UPDATED` audit entry containing the full breakdown and note
+
+#### Request body
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `contractualAdjustment` | number or numeric string | Yes | Contract write-off / allowed-amount difference; ≥ 0 |
+| `patientResponsibility` | number or numeric string | Yes | Deductible, copay, or coinsurance; ≥ 0 |
+| `deniedAmount` | number or numeric string | Yes | Payer-denied amount; ≥ 0 |
+| `underpayment` | number or numeric string | Yes | Paid below the allowed amount; ≥ 0 |
+| `expectedAllowed` | number, numeric string, or null | No | Optional ERA 835 reference amount |
+| `note` | string | No | Maximum 500 characters; stored as the review note |
+
+All money fields are limited to `9,999,999.99`.
+
+```json
+{
+  "contractualAdjustment": 100.0,
+  "patientResponsibility": 40.0,
+  "deniedAmount": 50.0,
+  "underpayment": 30.0,
+  "expectedAllowed": 1710.0,
+  "note": "Checked against the ERA 835."
+}
+```
+
+#### Response
+
+`200 OK` with the enriched claim. Relevant fields after a successful save:
+
+```json
+{
+  "id": "uuid",
+  "status": "PAID",
+  "amountBilled": "1900.00",
+  "amountPaid": "1659.47",
+  "reconciliationContractualAdjustment": "100.00",
+  "reconciliationPatientResponsibility": "40.00",
+  "reconciliationDeniedAmount": "50.00",
+  "reconciliationUnderpayment": "30.00",
+  "reconciliationExpectedAllowed": "1710.00",
+  "reconciliationSource": "MANUAL",
+  "reconciliationNote": "Checked against the ERA 835.",
+  "reconciliationReviewedBy": "billing-reviewer",
+  "reconciliationReviewedAt": "2026-12-09T10:00:00.000Z"
+}
+```
+
+For the same numbers, the derived breakdown is:
+
+| Bucket | Amount |
+|---|---:|
+| Billed | $1,900.00 |
+| Paid | $1,659.47 |
+| Remaining balance | $240.53 |
+| Contractual adjustment | $100.00 |
+| Patient responsibility | $40.00 |
+| Denied amount | $50.00 |
+| Underpayment | $30.00 |
+| Unexplained difference | $20.53 |
+| Classified total | $220.00 |
+| **Recoverable at risk** | **$100.53** |
+
+Returns:
+
+- `400` for validation errors, a non-paid claim, or a classification total above the remaining balance
+- `404` if the claim does not exist
+- `200` with the enriched claim on success
 
 ---
 
@@ -366,7 +584,7 @@ Deletes the claim and cascades to its AI cache entries and audit history. Return
 
 `POST /api/claims/:id/fix`
 
-Applies a coding correction to a `CODING_ERROR` denial, updates the claim to `CORRECTED`, and writes a `CORRECTION_APPLIED` audit entry in one transaction.
+Applies a correction to a `CODING_ERROR` or `MISSING_INFO` denial, updates the claim to `CORRECTED`, and writes a `CORRECTION_APPLIED` audit entry in one transaction.
 
 #### Request body
 
@@ -378,7 +596,7 @@ Applies a coding correction to a `CODING_ERROR` denial, updates the claim to `CO
 
 #### Constraints
 
-- The denial must resolve to `CODING_ERROR`
+- The denial must resolve to `CODING_ERROR` or `MISSING_INFO`
 - Claims with status `PAID` or `APPEAL_DENIED` cannot be corrected
 - Returns `409` when the workflow does not allow a correction
 
@@ -391,6 +609,10 @@ Returns `200` with the enriched corrected claim.
 `POST /api/claims/:id/appeal`
 
 Marks an appeal as submitted, sets `appealSubmittedAt`, updates the status to `APPEAL_IN_PROGRESS`, and writes an `APPEAL_SUBMITTED` audit entry in one transaction.
+
+The web UI wraps this route in the appeal packet flow: generate or edit a letter,
+download it, simulate transmission, then post the submission with a generated
+reference note. The route itself only records the submission state.
 
 #### Request body
 
@@ -420,6 +642,7 @@ Generates a downloadable PDF containing:
 - Filing, correction, and appeal deadlines with days remaining
 - Deadline source URLs and verification date
 - Payer guidance and portal details
+- Payment reconciliation: remaining balance, contractual adjustment, patient responsibility, denied amount, underpayment, unexplained difference, recoverable amount, source, reviewer, and note
 - AI-assisted denial analysis, when denial information exists
 - Recommended actions, required documents, evidence, and uncertainties
 - Official payer references
@@ -476,13 +699,9 @@ Returns `201` with the saved claim, including the derived `insurerLabel`, `filin
 
 `POST /api/admin/claims/:id/check`
 
-Runs the deterministic mock insurance engine, which simulates an ERA 835 response:
+Runs the mock ERA 835 engine described in [Mock ERA 835 simulator](#mock-era-835-simulator).
 
-- 50% `PAID` at 80–95% of the billed amount
-- 10% `PENDING` (still processing)
-- 40% `DENIED`, using weighted, payer-specific denial reasons
-
-Only `PENDING` or `RESUBMITTED` claims can be checked; other statuses return `400`. A paid or denied result is persisted automatically. Denials set `denialReason`, `denialCode`, `denialType`, `denialDate`, and the correction and appeal deadlines. Every check writes an `INSURANCE_STATUS_CHECKED` audit entry.
+Only `PENDING` or `RESUBMITTED` claims can be checked; other statuses return `400`. A paid or denied result is persisted automatically. Denials set `denialReason`, `denialCode`, `denialType`, `denialDate`, and the correction and appeal deadlines. Payments set `amountPaid` plus the ERA 835 reconciliation fields. Every check writes an `INSURANCE_STATUS_CHECKED` audit entry.
 
 ```json
 {
@@ -525,11 +744,227 @@ Returns `200` with the updated claim, `400` for validation errors, or `404` if t
 
 ---
 
+## Mock ERA 835 simulator
+
+The demo needs payer decisions without sending claims to real payers. The mock engine simulates an electronic remittance advice (ERA 835) response locally and persists the outcome as if a payer had adjudicated the claim.
+
+### How to run it
+
+- Dashboard: hover a Pending or Resubmitted claim row and click the refresh icon.
+- Claim detail: use **Check status** when the next best action is a payer check.
+- Admin console: open **Status check**, select a claim, and run the check.
+- API: `POST /api/admin/claims/:id/check`.
+
+The UI adds a short simulated connection sequence and displays generated ERA
+reference and payment trace numbers. Those reference numbers are display-only
+demo identifiers; they are not persisted or sent to a payer.
+
+### Eligibility
+
+Only claims in `PENDING` or `RESUBMITTED` status can be checked. This prevents
+overwriting a paid, corrected, appealed, or closed claim.
+
+### Outcome distribution
+
+Each check makes one primary random roll:
+
+| Outcome | Probability | Behavior |
+|---|---:|---|
+| `PAID` | 50% | Payment at 80–95% of billed amount |
+| `PENDING` | 10% | No status change; payer is still processing |
+| `DENIED` | 40% | Payer-specific weighted denial reason and code |
+
+These probabilities create a realistic demo mix. They are not actuarial or
+contractual rates.
+
+### Paid response
+
+For a paid result, the engine calculates:
+
+```text
+amountPaid          = billed × random rate between 0.80 and 0.95 (2 decimals)
+contractualAdjustment = billed − amountPaid
+patientResponsibility = 0.00
+deniedAmount          = 0.00
+underpayment          = 0.00
+expectedAllowed       = amountPaid
+```
+
+The route then:
+
+- Sets status `PAID`
+- Persists `amountPaid`
+- Persists the reconciliation fields with source `ERA_835`
+- Stores an ERA note and marks the review as `ERA 835`
+- Writes the `INSURANCE_STATUS_CHECKED` audit entry
+
+Because the mock 835 has no patient responsibility or denied lines, those
+buckets start at zero. A billing reviewer can refine the classification later
+with the reconciliation endpoint.
+
+### Denied response
+
+A denial picks a weighted, payer-specific reason. Every scenario uses a real
+claim adjustment reason code:
+
+| Payer | Weighted denial scenarios (code — reason — weight) |
+|---|---|
+| Texas Medicaid (TMHP) | CO-197 prior auth — 35 · CO-27 eligibility — 25 · CO-4 missing telehealth modifier — 20 · CO-29 timely filing — 10 · CO-96 not covered — 10 |
+| Superior HealthPlan | CO-197 prior auth for >31 visits — 40 · CO-27 eligibility — 25 · CO-4 missing telehealth modifier — 20 · CO-18 duplicate — 15 |
+| Molina Healthcare TX | CO-197 prior auth — 40 · CO-27 eligibility — 25 · CO-11 invalid diagnosis — 20 · CO-16 missing information — 15 |
+| BCBSTX STAR/CHIP | CO-197 prior auth — 30 · CO-96 not covered under STAR — 25 · CO-27 eligibility — 25 · CO-4 missing telehealth modifier — 20 |
+| Medicare Part B | CO-50 not medically necessary — 30 · CO-11 invalid diagnosis — 25 · CO-27 eligibility — 25 · CO-18 duplicate — 20 |
+| BCBSTX Commercial PPO | CO-197 prior auth — 35 · CO-96 not covered — 25 · CO-27 eligibility — 25 · CO-4 missing telehealth modifier — 15 |
+| UnitedHealthcare | CO-197 prior auth — 40 · CO-27 eligibility — 20 · CO-29 timely filing — 20 · CO-4 missing telehealth modifier — 20 |
+| Aetna | CO-197 prior auth — 35 · CO-96 not covered — 25 · CO-27 eligibility — 25 · CO-11 invalid CPT/diagnosis — 15 |
+| Cigna | CO-197 prior auth — 35 · CO-4 missing telehealth modifier — 25 · CO-27 eligibility — 25 · CO-96 not covered — 15 |
+
+Unknown payers fall back to the Texas Medicaid (TMHP) scenario table. Every
+denial is also classified into a denial type and gets correction and appeal
+deadlines starting from the denial date.
+
+### Pending response
+
+A pending response leaves the claim status unchanged except for `updatedAt`. The
+audit entry records that the payer is still processing. The user can run the
+check again later.
+
+### Persistence and audit
+
+All outcomes are written in one transaction with the claim row locked:
+
+- Claim state changes
+- Reconciliation fields for payments
+- Denial fields and deadline provenance for denials
+- `INSURANCE_STATUS_CHECKED` audit entry
+
+The engine is deterministic when a random function is injected, which lets unit
+tests exercise Paid, Pending, Denied, payer-specific denial, and unknown-payer
+paths without flaky tests.
+
+### Limitations
+
+- It does not parse a real X12 835 file
+- It does not store line-level 835 adjustments
+- It does not contact a payer, clearinghouse, or bank
+- It only models one claim-level decision per check
+
+---
+
+## Payment reconciliation
+
+Payment reconciliation answers a narrower and more important question than "how
+much is left?":
+
+> Of the unpaid balance, how much is actually recoverable revenue?
+
+A billed amount is split into categories that are not interchangeable:
+
+```text
+billed = paid
+       + contractual adjustment
+       + patient responsibility
+       + denied amount
+       + underpayment
+       + unexplained difference
+```
+
+### Bucket definitions
+
+| Bucket | Meaning | Recoverable? |
+|---|---|---|
+| `contractualAdjustment` | Difference between billed and the payer's contracted allowed amount; a write-off | No |
+| `patientResponsibility` | Deductible, copay, or coinsurance owed by the patient | No (not payer revenue) |
+| `deniedAmount` | Services or lines denied by the payer | Yes |
+| `underpayment` | Paid below the expected allowed amount | Yes |
+| `unexplainedDifference` | Unclassified remainder of the balance | Yes, pending review |
+| `paid` | Amount already received | N/A |
+
+### Source precedence
+
+The `paymentReconciliation()` function selects a source in this order:
+
+| Source | When used | Behavior |
+|---|---|---|
+| `ERA_835` | A saved classification came from a mock ERA payment | Uses saved buckets; unexplained remainder is computed |
+| `MANUAL` | A billing reviewer saved a classification | Uses saved buckets; unexplained remainder is computed |
+| `OPEN_BALANCE` | Claim is not paid | Treats the full unpaid balance as denied/open; not recoverable if the appeal is closed |
+| `RECORDED_PAYMENT` | Paid claim has no saved classification | Treats the unpaid difference as a contractual adjustment |
+
+A saved `ERA_835` or `MANUAL` classification is only honored while the claim is
+`PAID`. The reconciliation endpoint always writes `MANUAL`; the mock ERA check
+writes `ERA_835`.
+
+### Decisions and rules
+
+These are deliberate product and accounting decisions:
+
+1. **Contractual adjustments are never at risk.** A contractual write-off is not lost revenue. Counting it would inflate the dashboard and send the team chasing money that was never owed.
+2. **Patient responsibility is never at risk.** It is a patient balance, not a payer recovery opportunity.
+3. **Only denied, underpaid, and unexplained amounts are recoverable.** The service exposes this as `recoverableAtRisk`.
+4. **No invented contract rate.** If a paid claim has no ERA 835 classification, the app does not guess an allowed amount. It treats the remaining difference as a contractual adjustment and returns `RECORDED_PAYMENT`. This is conservative: it avoids claiming recoverable revenue the app cannot prove.
+5. **The unexplained remainder is computed server-side.** A reviewer can classify only four buckets. The API calculates `unexplained = remaining − classified` and never lets the client supply it.
+6. **Over-classification is blocked.** The four input buckets may not exceed `billed − paid`. The UI disables save and shows the excess; the API returns `400` if the rule is bypassed.
+7. **Classification is a human review workflow.** Only paid claims can be reviewed. Each save records the actor, timestamp, note, and an audit entry.
+8. **Appeal-denied balances are not recoverable.** They remain visible as an unrecovered open balance, but the dashboard does not count them as at risk.
+9. **A closed appeal stays closed.** `APPEAL_DENIED` is terminal in the current model. The reconciliation display explains that the balance is unrecovered, not recoverable.
+10. **Money is calculated in integer cents.** Postgres numeric strings are converted to cents for arithmetic; returned values are always two-decimal strings.
+
+### Worked example
+
+A claim billed at **$1,900.00** is paid **$1,659.47**, leaving **$240.53**.
+
+A reviewer classifies:
+
+- Contractual adjustment: **$100.00**
+- Patient responsibility: **$40.00**
+- Denied amount: **$50.00**
+- Underpayment: **$30.00**
+
+The server computes:
+
+```text
+classified total       = 100 + 40 + 50 + 30 = 220.00
+unexplained difference = 240.53 − 220.00 = 20.53
+recoverable at risk    = 50 + 30 + 20.53 = 100.53
+```
+
+The contractual and patient amounts are excluded from recoverable revenue even
+though they explain most of the balance.
+
+### Dashboard at-risk behavior
+
+`GET /api/dashboard` applies the same policy:
+
+- **Paid claims:** add only `recoverableAtRisk` from the saved classification (or the fallback calculation).
+- **Denied, corrected, resubmitted, or appeal-in-progress claims:** add the outstanding billed-minus-paid balance.
+- **Pending claims:** add the outstanding balance only when the primary deadline is `RED` or `EXPIRED`.
+- **Appeal denied:** add nothing.
+- **Contractual adjustments and patient responsibility:** never add to at risk.
+
+### Where it appears
+
+- Claim detail sheet, when status is `PAID` or a payment has been recorded
+- Admin console KPI cards (aggregate at-risk total)
+- Dashboard KPI cards and claim-row risk subtotal
+- PDF claim report
+- Claim API responses through the `reconciliation*` fields
+
+### Limitations
+
+- Reconciliation is claim-level, not line-level
+- The app does not parse an 835 file or auto-apply CARC/RARC adjustments
+- Patient responsibility is tracked but not posted to a patient ledger
+- `expectedAllowed` is reference metadata; it does not drive the classification
+- A paid claim with a recorded payment but no ERA data is deliberately treated conservatively
+
+---
+
 ## Dashboard API
 
 `GET /api/dashboard`
 
-Returns summary totals for the dashboard header.
+Returns summary totals for the dashboard header and KPI cards.
 
 | Field | Description |
 |---|---|
@@ -543,7 +978,7 @@ Returns summary totals for the dashboard header.
 | `appealDenied` | Claims with status `APPEAL_DENIED` |
 | `totalBilled` | Sum of billed amounts |
 | `totalPaid` | Sum of paid amounts |
-| `atRisk` | Outstanding amount on open denials, corrections, resubmissions, appeals, and red/expired pending claims |
+| `atRisk` | Recoverable amount on paid claims plus outstanding amounts on open risk claims; excludes contractual and patient responsibility |
 | `urgentToday` | Claims whose earliest deadline is `RED` |
 | `expired` | Claims whose earliest deadline is `EXPIRED` |
 | `asOf` | Current local date used for deadline calculations |
@@ -786,6 +1221,19 @@ Denial classification uses payer denial codes first and reason-text keywords sec
 | `CO-96` | `NOT_COVERED` |
 | `CO-16` | `MISSING_INFO` |
 
+### Audit actions
+
+| Action | Written by |
+|---|---|
+| `CLAIM_CREATED` | Generic or admin claim creation |
+| `STATUS_CHANGED` | Generic claim update when status changes |
+| `CLAIM_UPDATED` | Generic claim update without a status change |
+| `CORRECTION_APPLIED` | Code fix endpoint |
+| `APPEAL_SUBMITTED` | Appeal endpoint |
+| `INSURANCE_STATUS_CHECKED` | Mock ERA check |
+| `MANUAL_UPDATE` | Admin manual override |
+| `RECONCILIATION_UPDATED` | Payment reconciliation endpoint |
+
 ---
 
 ## AI caching and fallback behavior
@@ -829,11 +1277,16 @@ AI output is decision support only. Billing staff must verify payer policy and c
 - Filing, correction, and appeal deadlines
 - Coding-error claims with active correction windows
 - Appeals, corrections, and resubmissions
+- Paid claims that exercise the recorded-payment reconciliation fallback
 - Chronological audit history for every claim
 
 The seed refuses to overwrite an existing database unless `--reset` or `SEED_RESET=1` is used.
 
 Seed data is synthetic. No real patient information is included.
+
+To explore the reconciliation review flow, run a status check on a Pending claim
+until it returns Paid, or open a seeded Paid claim and click **Review** in the
+Payment reconciliation panel.
 
 ---
 
@@ -851,7 +1304,7 @@ npm run build
 
 ### Test coverage
 
-The current suite contains **131 tests across 12 files** (8 unit suites and 4
+The current suite contains **145 tests across 14 files** (10 unit suites and 4
 integration suites) covering:
 
 - Deadline calculations and urgency rules
@@ -859,6 +1312,8 @@ integration suites) covering:
 - Zod request, date, money, and AI-response validation
 - Claims CRUD, pagination, search, and filtering
 - Admin claim creation, mock insurance checks, and manual overrides
+- Mock ERA 835 outcomes, payer scenarios, and deterministic random injection
+- Payment reconciliation bucket math, fallback policy, and recoverable amounts
 - Audit history and transactional workflow updates
 - AI caching, cache invalidation, and fallback behavior
 - PDF generation
@@ -874,16 +1329,24 @@ DATABASE_URL=postgresql://postgres:password@localhost:5432/athon_billing_test \
   npx drizzle-kit migrate
 ```
 
+If integration tests return `500` responses or fail on the dashboard suite, the
+test database usually has not had the latest migration applied. Re-run the
+command above and seed if needed.
+
 The GitHub Actions workflow creates a PostgreSQL 16 service, applies migrations, seeds the database, runs typecheck and lint, runs unit and integration tests, reports coverage, and builds the application.
 
 ---
 
-## Operational notes
+## Operational notes and design decisions
 
 - The API is intentionally unauthenticated in this implementation. Add authentication and authorization before exposing it publicly.
-- Send `x-user-name` to attribute audit entries to a human reviewer.
+- Send `x-user-name` to attribute audit entries to a human reviewer; the web UI sends a demo actor automatically.
 - Payer rules and source URLs are snapshots of the researched rule set. Re-verify them against the payer portal before acting on a deadline.
 - AI responses are decision support, not legal, medical, or billing advice.
 - `AI_DISABLE_EXTERNAL=true` is recommended for demos and CI so behavior is deterministic and no paid API calls occur.
+- The ERA 835 response, appeal transmission, payer acknowledgement, and payment trace are simulated. No live payer is contacted.
+- Payment reconciliation is conservative by design: unknown contract rates are treated as contractual adjustments rather than recoverable revenue.
+- Contractual adjustments and patient responsibility are excluded from at-risk totals.
 - The PDF endpoint includes AI analysis only when the claim has denial information.
-- The root page at `/` provides a short endpoint index.
+- The dashboard at `/` is the primary work surface; `/admin` contains claim creation, manual updates, and the status-check simulator.
+- The app root is the claims dashboard, not an endpoint index. Use this README or the route table above for the API surface.
