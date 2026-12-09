@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   applyCodeFix,
   createClaim,
+  markClaimDuplicate,
   resubmitClaim,
   runEraCheck,
   submitAppeal,
@@ -50,6 +51,23 @@ export function useAppealSubmission() {
       claimId: string;
       note?: string;
     }) => submitAppeal(claimId, note),
+    onSuccess: (data) => {
+      queryClient.setQueryData<ClaimDetail | undefined>(
+        queryKeys.claim(data.id),
+        (old) => (old ? { ...old, ...data } : old),
+      );
+      invalidate(data.id);
+    },
+  });
+}
+
+export function useMarkDuplicate() {
+  const queryClient = useQueryClient();
+  const invalidate = useInvalidateClaimData();
+
+  return useMutation({
+    mutationFn: ({ claimId, note }: { claimId: string; note?: string }) =>
+      markClaimDuplicate(claimId, note),
     onSuccess: (data) => {
       queryClient.setQueryData<ClaimDetail | undefined>(
         queryKeys.claim(data.id),

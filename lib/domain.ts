@@ -11,6 +11,7 @@ export const CLAIM_STATUS_VALUES = [
   "APPEAL_IN_PROGRESS",
   "APPEAL_DENIED",
   "RESUBMITTED",
+  "VOID",
 ] as const;
 
 export type ClaimStatus = (typeof CLAIM_STATUS_VALUES)[number];

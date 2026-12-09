@@ -399,6 +399,7 @@ export function getApplicableDeadlines(
 
     case "PAID":
     case "APPEAL_DENIED":
+    case "VOID":
       // Terminal statuses — nothing actionable.
       break;
 
@@ -445,5 +446,5 @@ export function urgencyRank(urgency: Urgency): number {
 }
 
 export function isTerminalStatus(status: ClaimStatus): boolean {
-  return status === "PAID" || status === "APPEAL_DENIED";
+  return status === "PAID" || status === "APPEAL_DENIED" || status === "VOID";
 }

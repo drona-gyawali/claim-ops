@@ -165,6 +165,7 @@ describe("applicable deadlines", () => {
     expect(getApplicableDeadlines(makeClaim({ status: "RESUBMITTED" }))).toEqual(
       [],
     );
+    expect(getApplicableDeadlines(makeClaim({ status: "VOID" }))).toEqual([]);
   });
 
   it("falls back to the filing deadline when a denial has no appeal date", () => {

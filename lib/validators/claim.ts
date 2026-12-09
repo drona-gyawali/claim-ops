@@ -90,6 +90,12 @@ export const appealSchema = z.object({
   note: z.string().trim().max(1000).optional(),
 });
 
+// ─── Void Duplicate ───────────────────────────────────────────────────────────
+
+export const duplicateClaimSchema = z.object({
+  note: z.string().trim().max(1000).optional(),
+});
+
 // ─── List/query params ────────────────────────────────────────────────────────
 
 export const claimListQuerySchema = z.object({
@@ -163,5 +169,6 @@ export type UpdateClaimInput = z.infer<typeof updateClaimSchema>;
 export type AdminUpdateClaimInput = z.infer<typeof adminUpdateClaimSchema>;
 export type CodeFixInput = z.infer<typeof codeFixSchema>;
 export type AppealInput = z.infer<typeof appealSchema>;
+export type DuplicateClaimInput = z.infer<typeof duplicateClaimSchema>;
 export type ClaimListQuery = z.infer<typeof claimListQuerySchema>;
 export type AISuggestionRequest = z.infer<typeof aiSuggestionRequestSchema>;

@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Archive,
   ArrowRightLeft,
   FilePlus2,
   RefreshCcw,
@@ -52,6 +53,12 @@ const ACTION_META: Record<
     icon: Scale,
     tone: "text-gold-700",
     bg: "bg-gold-50 ring-gold-200",
+  },
+  DUPLICATE_VOIDED: {
+    label: "Duplicate voided",
+    icon: Archive,
+    tone: "text-ink-muted",
+    bg: "bg-canvas-deep/60 ring-line",
   },
   MANUAL_UPDATE: {
     label: "Manual update",

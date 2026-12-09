@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, eq, ilike } from "drizzle-orm";
+import { and, eq, ilike, ne } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { apiError, readJson, requestActor, searchParamsObject } from "@/lib/api/errors";
 import { enrichClaim, claimDeadlineSortValue } from "@/lib/claims/service";
@@ -29,7 +29,13 @@ export async function GET(request: NextRequest) {
     const { status, insurer, urgency, search, page, pageSize } = parsed.data;
 
     const conditions: SQL[] = [];
-    if (status) conditions.push(eq(claims.status, status));
+    if (status) {
+      conditions.push(eq(claims.status, status));
+    } else {
+      // Voided duplicates are archived: leave them out of the active queue
+      // unless the caller explicitly filters to status=VOID.
+      conditions.push(ne(claims.status, "VOID"));
+    }
     if (insurer) conditions.push(eq(claims.insurer, insurer));
     if (search) conditions.push(ilike(claims.patientName, `%${search}%`));
 

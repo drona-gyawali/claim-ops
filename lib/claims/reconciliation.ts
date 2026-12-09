@@ -139,8 +139,9 @@ export function paymentReconciliation(
 
   if (claim.status !== "PAID") {
     const deniedCents = remainingCents;
+    const voided = claim.status === "VOID";
     const recoverableCents =
-      claim.status === "APPEAL_DENIED" ? 0 : deniedCents;
+      claim.status === "APPEAL_DENIED" || voided ? 0 : deniedCents;
 
     return {
       billed: money(billedCents),
@@ -155,8 +156,9 @@ export function paymentReconciliation(
       classifiedTotal: money(deniedCents),
       recoverableAtRisk: money(recoverableCents),
       source: "OPEN_BALANCE",
-      note:
-        claim.status === "APPEAL_DENIED"
+      note: voided
+        ? "This claim was voided as a duplicate. Its balance is not recoverable here; work the original claim."
+        : claim.status === "APPEAL_DENIED"
           ? "The appeal is closed. This balance is unrecovered, not recoverable."
           : "Unpaid balance awaiting adjudication, correction, or appeal. No contractual adjustment is assumed.",
       reviewedBy: null,
