@@ -31,6 +31,7 @@ export async function GET() {
       appealDenied: 0,
     };
 
+    let totalClaims = 0;
     let totalBilledCents = 0;
     let totalPaidCents = 0;
     let atRiskCents = 0;
@@ -38,6 +39,11 @@ export async function GET() {
     let expired = 0;
 
     for (const claim of enriched) {
+      // Voided duplicate claims are archived. Keep them out of the active
+      // queue totals so a duplicate does not inflate billed or at-risk money.
+      if (claim.status === "VOID") continue;
+
+      totalClaims += 1;
       totalBilledCents += moneyToCents(claim.amountBilled);
       totalPaidCents += moneyToCents(claim.amountPaid);
 
@@ -92,7 +98,7 @@ export async function GET() {
     }
 
     return NextResponse.json({
-      totalClaims: enriched.length,
+      totalClaims,
       ...counts,
       totalBilled: centsToMoney(totalBilledCents),
       totalPaid: centsToMoney(totalPaidCents),

@@ -114,6 +114,16 @@ export function submitAppeal(
   });
 }
 
+export function markClaimDuplicate(
+  id: string,
+  note?: string,
+): Promise<ClaimDetail> {
+  return request<ClaimDetail>(`/api/claims/${id}/duplicate`, {
+    method: "POST",
+    body: JSON.stringify({ note }),
+  });
+}
+
 export function applyCodeFix(
   id: string,
   payload: {

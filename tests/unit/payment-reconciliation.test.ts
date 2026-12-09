@@ -194,4 +194,18 @@ describe("payment reconciliation", () => {
     expect(rec.recoverableAtRisk).toBe("0.00");
     expect(rec.note).toMatch(/unrecovered/i);
   });
+
+  it("excludes a voided duplicate from recoverable revenue", () => {
+    const rec = paymentReconciliation(
+      claim({
+        status: "VOID",
+        amountBilled: "135.00",
+        amountPaid: "0.00",
+      }),
+    );
+
+    expect(rec.deniedAmount).toBe("135.00");
+    expect(rec.recoverableAtRisk).toBe("0.00");
+    expect(rec.note).toMatch(/voided as a duplicate/i);
+  });
 });

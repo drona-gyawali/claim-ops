@@ -34,6 +34,10 @@ const STATUS_STYLES: Record<
     badge: "border-sage-200/70 bg-sage-50 text-sage-700",
     dot: "bg-sage-600",
   },
+  VOID: {
+    badge: "border-line bg-canvas-deep/60 text-ink-muted",
+    dot: "bg-ink-muted/50",
+  },
 };
 
 export function StatusBadge({

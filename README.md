@@ -86,7 +86,7 @@ Athon Billing is a revenue-cycle workspace for small behavioral health billing t
 
 ### Claim detail sheet
 
-- **Next best action** chosen from the claim status and denial type: check payer status, fix the code, resubmit, appeal, open the payer portal, mark duplicate with an audit note, or download the report.
+- **Next best action** chosen from the claim status and denial type: check payer status, fix the code, resubmit, appeal, open the payer portal, void a duplicate with an audit note, or download the report.
 - **Deadline strip** showing the primary deadline, days remaining, urgency, source URL, and verification date.
 - **Denial analysis** with evidence, recommended actions, required documents, success likelihood, uncertainties, and official payer references.
 - **Code fix card** for coding-error and missing-information denials.
@@ -115,6 +115,7 @@ Athon Billing is a revenue-cycle workspace for small behavioral health billing t
 | `PATCH` | `/api/claims/:id/reconciliation` | Save a payment-reconciliation classification |
 | `POST` | `/api/claims/:id/fix` | Apply a coding correction |
 | `POST` | `/api/claims/:id/appeal` | Record a submitted appeal |
+| `POST` | `/api/claims/:id/duplicate` | Void a duplicate denial and archive the claim |
 | `GET` | `/api/claims/:id/pdf` | Download a claim report PDF |
 | `POST` | `/api/admin/claims` | Create a claim from the admin form |
 | `POST` | `/api/admin/claims/:id/check` | Run the mock ERA 835 insurance status check |
@@ -377,6 +378,8 @@ Validation failures return `400`.
 
 Returns claims sorted by the earliest applicable deadline, most urgent first. Terminal claims with no active deadline sort last. Ties are broken by newest claim first.
 
+Voided duplicate claims are archived: they are excluded from the default queue and its totals unless the caller explicitly requests `status=VOID`.
+
 #### Query parameters
 
 | Parameter | Description |
@@ -578,6 +581,8 @@ Returns:
 
 Deletes the claim and cascades to its AI cache entries and audit history. Returns `204 No Content` on success and `404` if the claim does not exist.
 
+Deletion is an administrative escape hatch, not the duplicate workflow. Duplicate denials should be voided through `POST /api/claims/:id/duplicate` so the claim and its audit trail stay on file.
+
 ---
 
 ### Apply a coding correction
@@ -628,6 +633,28 @@ reference note. The route itself only records the submission state.
 - If a legacy claim is missing its appeal deadline, it is derived from the denial date
 
 Returns `200` with the enriched claim.
+
+---
+
+### Void a duplicate claim
+
+`POST /api/claims/:id/duplicate`
+
+Marks a claim that the payer denied as a duplicate with status `VOID`. The claim is archived rather than deleted: its denial details, audit history, AI analysis, and report remain available, but it leaves the active queue and no longer counts toward billed, collected, or at-risk totals. No new claim is submitted to the payer.
+
+#### Request body
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `note` | string | No | Maximum 1000 characters; useful for recording the original claim reference |
+
+#### Constraints
+
+- Only claims with status `DENIED` and denial type `DUPLICATE` can be voided
+- Repeating the request is idempotent: an already-voided claim is returned without another audit entry
+- Returns `409` when the claim is not an actionable duplicate denial
+
+Returns `200` with the enriched voided claim. The action writes a `DUPLICATE_VOIDED` audit entry in the same transaction.
 
 ---
 
@@ -968,7 +995,7 @@ Returns summary totals for the dashboard header and KPI cards.
 
 | Field | Description |
 |---|---|
-| `totalClaims` | Total number of claims |
+| `totalClaims` | Total number of active claims; voided duplicates are excluded |
 | `paid` | Claims with status `PAID` |
 | `pending` | Claims with status `PENDING` |
 | `denied` | Claims with status `DENIED` |
@@ -982,6 +1009,8 @@ Returns summary totals for the dashboard header and KPI cards.
 | `urgentToday` | Claims whose earliest deadline is `RED` |
 | `expired` | Claims whose earliest deadline is `EXPIRED` |
 | `asOf` | Current local date used for deadline calculations |
+
+Voided duplicate claims are excluded from every dashboard total, including billed, paid, and at-risk amounts.
 
 ---
 
@@ -1177,6 +1206,7 @@ Each claim stores the deadline date, its source URL, and the date the payer rule
 | `APPEAL_IN_PROGRESS` | Appeal submitted and awaiting a decision |
 | `APPEAL_DENIED` | Appeal denied; terminal in the current model |
 | `RESUBMITTED` | Corrected claim resubmitted |
+| `VOID` | Duplicate claim voided and archived; terminal |
 
 ### Denial types
 
@@ -1231,6 +1261,7 @@ Denial classification uses payer denial codes first and reason-text keywords sec
 | `CORRECTION_APPLIED` | Code fix endpoint |
 | `APPEAL_SUBMITTED` | Appeal endpoint |
 | `INSURANCE_STATUS_CHECKED` | Mock ERA check |
+| `DUPLICATE_VOIDED` | Duplicate claim endpoint |
 | `MANUAL_UPDATE` | Admin manual override |
 | `RECONCILIATION_UPDATED` | Payment reconciliation endpoint |
 
@@ -1304,13 +1335,14 @@ npm run build
 
 ### Test coverage
 
-The current suite contains **145 tests across 14 files** (10 unit suites and 4
+The current suite contains **148 tests across 14 files** (10 unit suites and 4
 integration suites) covering:
 
 - Deadline calculations and urgency rules
 - Denial classification
 - Zod request, date, money, and AI-response validation
 - Claims CRUD, pagination, search, and filtering
+- Duplicate voiding, idempotency, audit history, and archive filtering
 - Admin claim creation, mock insurance checks, and manual overrides
 - Mock ERA 835 outcomes, payer scenarios, and deterministic random injection
 - Payment reconciliation bucket math, fallback policy, and recoverable amounts
@@ -1345,6 +1377,7 @@ The GitHub Actions workflow creates a PostgreSQL 16 service, applies migrations,
 - AI responses are decision support, not legal, medical, or billing advice.
 - `AI_DISABLE_EXTERNAL=true` is recommended for demos and CI so behavior is deterministic and no paid API calls occur.
 - The ERA 835 response, appeal transmission, payer acknowledgement, and payment trace are simulated. No live payer is contacted.
+- Duplicate claims are voided, not deleted. Payer rules and audit requirements expect the denial and its history to stay on file; the void removes the duplicate from the active work queue without pretending it never existed.
 - Payment reconciliation is conservative by design: unknown contract rates are treated as contractual adjustments rather than recoverable revenue.
 - Contractual adjustments and patient responsibility are excluded from at-risk totals.
 - The PDF endpoint includes AI analysis only when the claim has denial information.

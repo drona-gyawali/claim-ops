@@ -1,6 +1,7 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import type { Claim } from "@/lib/db/schema";
 import { paymentReconciliation } from "@/lib/claims/reconciliation";
+import { statusLabel } from "@/lib/formatters";
 import type { DenialAnalysis } from "@/lib/validators/ai";
 import { daysUntil, todayISO } from "@/lib/insurance/rules";
 import {
@@ -327,7 +328,7 @@ export async function buildClaimReportPdf(
   writer.keyValue("Provider", claim.providerName);
   writer.keyValue("Insurer", `${claim.insurerLabel} (${claim.insurer})`);
   writer.keyValue("Service date", claim.serviceDate);
-  writer.keyValue("Status", claim.status.replaceAll("_", " "));
+  writer.keyValue("Status", statusLabel(claim.status));
   writer.keyValue(
     "Service",
     `${claim.serviceType} — CPT ${claim.cptCode}${

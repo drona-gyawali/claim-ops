@@ -28,6 +28,7 @@ export const STATUS_OPTIONS: Array<{ value: ClaimStatus; label: string }> = [
   { value: "RESUBMITTED", label: "Resubmitted" },
   { value: "PAID", label: "Paid" },
   { value: "APPEAL_DENIED", label: "Appeal denied" },
+  { value: "VOID", label: "Voided" },
 ];
 
 export const URGENCY_OPTIONS: Array<{ value: Urgency; label: string }> = [

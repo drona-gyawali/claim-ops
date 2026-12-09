@@ -239,7 +239,7 @@ const STATUS_PLAN: ClaimStatus[] = [
   "DENIED",
   "PAID",
   "RESUBMITTED",
-  "PAID",
+  "VOID",
 ];
 
 const INSURER_PLAN: Insurer[] = [
@@ -296,7 +296,8 @@ function serviceDateForStatus(
     status === "DENIED" ||
     status === "APPEAL_IN_PROGRESS" ||
     status === "CORRECTED" ||
-    status === "APPEAL_DENIED"
+    status === "APPEAL_DENIED" ||
+    status === "VOID"
   ) {
     const targets = [5, 18, 45, 100];
     const targetRemaining = targets[index % targets.length];
@@ -367,9 +368,11 @@ async function main() {
         ? DENIAL_EXAMPLES.find(
             (example) => example.type === "CODING_ERROR",
           )!
-        : denied
-          ? DENIAL_EXAMPLES[index % DENIAL_EXAMPLES.length]
-          : null;
+        : denied && status === "VOID"
+          ? DENIAL_EXAMPLES.find((example) => example.type === "DUPLICATE")!
+          : denied
+            ? DENIAL_EXAMPLES[index % DENIAL_EXAMPLES.length]
+            : null;
     const codingDenial = denial?.type === "CODING_ERROR";
 
     // Coding-error examples use a telehealth service so the missing/supplied
@@ -412,10 +415,12 @@ async function main() {
         ? dateTimeAgo(10)
         : status === "APPEAL_DENIED"
           ? dateTimeAgo(5)
-          : appealSubmittedAt ??
-            correctionAppliedAt ??
-            resubmittedAt ??
-            (denialDate ? dateTimeFromISO(denialDate, 1) : createdAt);
+          : status === "VOID"
+            ? dateTimeAgo(3)
+            : appealSubmittedAt ??
+              correctionAppliedAt ??
+              resubmittedAt ??
+              (denialDate ? dateTimeFromISO(denialDate, 1) : createdAt);
 
     const row: NewClaim = {
       id: randomUUID(),
@@ -556,6 +561,16 @@ async function main() {
           "RESUBMITTED",
           "Corrected claim resubmitted",
           row.resubmittedAt as Date,
+        );
+      }
+
+      if (status === "VOID") {
+        addAudit(
+          "DUPLICATE_VOIDED",
+          "DENIED",
+          "VOID",
+          "Marked as duplicate and voided; original claim must be worked separately.",
+          row.updatedAt as Date,
         );
       }
     }

@@ -9,6 +9,7 @@ import {
   PATCH as patchClaim,
 } from "@/app/api/claims/[id]/route";
 import { POST as submitAppeal } from "@/app/api/claims/[id]/appeal/route";
+import { POST as voidDuplicate } from "@/app/api/claims/[id]/duplicate/route";
 import { POST as applyFix } from "@/app/api/claims/[id]/fix/route";
 import { PATCH as patchReconciliation } from "@/app/api/claims/[id]/reconciliation/route";
 import {
@@ -351,6 +352,111 @@ describeIfDatabase("claims API", () => {
           entry.action === "CORRECTION_APPLIED",
       ),
     ).toBe(true);
+  });
+
+  it("voids a duplicate once, archives it from the active queue, and audits it", async () => {
+    const duplicateName = `IT Duplicate ${runId}`;
+    const createRes = await createClaim(
+      jsonRequest("/api/claims", "POST", {
+        ...claimPayload("Duplicate"),
+        patientName: duplicateName,
+      }),
+    );
+    const created = await createRes.json();
+    createdIds.push(created.id);
+
+    const deniedRes = await patchClaim(
+      jsonRequest(`/api/claims/${created.id}`, "PATCH", {
+        status: "DENIED",
+        denialReason: "Duplicate claim submitted",
+        denialCode: "CO-18",
+        denialDate: "2026-11-20",
+      }),
+      idContext(created.id),
+    );
+    expect(deniedRes.status).toBe(200);
+    const denied = await deniedRes.json();
+    expect(denied.denialType).toBe("DUPLICATE");
+
+    const first = await voidDuplicate(
+      jsonRequest(`/api/claims/${created.id}/duplicate`, "POST", {
+        note: "Original claim reviewed in the payer portal.",
+      }),
+      idContext(created.id),
+    );
+    expect(first.status).toBe(200);
+    const voided = await first.json();
+    expect(voided.status).toBe("VOID");
+    expect(voided.deadlines).toEqual([]);
+
+    const detailAfterFirst = await (
+      await getClaim(getRequest(`/api/claims/${created.id}`), idContext(created.id))
+    ).json();
+    const firstAudits = detailAfterFirst.auditLog.filter(
+      (entry: { action: string }) => entry.action === "DUPLICATE_VOIDED",
+    );
+    expect(firstAudits).toHaveLength(1);
+    expect(firstAudits[0].note).toContain(
+      "Original claim reviewed in the payer portal.",
+    );
+
+    // A repeated click is idempotent and must not add another audit entry.
+    const second = await voidDuplicate(
+      jsonRequest(`/api/claims/${created.id}/duplicate`, "POST", {}),
+      idContext(created.id),
+    );
+    expect(second.status).toBe(200);
+    expect((await second.json()).status).toBe("VOID");
+
+    const detailAfterSecond = await (
+      await getClaim(getRequest(`/api/claims/${created.id}`), idContext(created.id))
+    ).json();
+    expect(
+      detailAfterSecond.auditLog.filter(
+        (entry: { action: string }) => entry.action === "DUPLICATE_VOIDED",
+      ),
+    ).toHaveLength(1);
+
+    const active = await listClaims(
+      getRequest(`/api/claims?search=${encodeURIComponent(duplicateName)}`),
+    );
+    expect((await active.json()).total).toBe(0);
+
+    const archived = await listClaims(
+      getRequest(
+        `/api/claims?status=VOID&search=${encodeURIComponent(duplicateName)}`,
+      ),
+    );
+    const archivedBody = await archived.json();
+    expect(archivedBody.total).toBe(1);
+    expect(archivedBody.claims[0].status).toBe("VOID");
+  });
+
+  it("rejects voiding a claim that was not denied as a duplicate", async () => {
+    const createRes = await createClaim(
+      jsonRequest("/api/claims", "POST", {
+        ...claimPayload("Not a duplicate"),
+        patientName: `IT Not Duplicate ${runId}`,
+      }),
+    );
+    const created = await createRes.json();
+    createdIds.push(created.id);
+
+    await patchClaim(
+      jsonRequest(`/api/claims/${created.id}`, "PATCH", {
+        status: "DENIED",
+        denialReason: "Prior Authorization Not Obtained",
+        denialCode: "CO-197",
+        denialDate: "2026-11-20",
+      }),
+      idContext(created.id),
+    );
+
+    const res = await voidDuplicate(
+      jsonRequest(`/api/claims/${created.id}/duplicate`, "POST", {}),
+      idContext(created.id),
+    );
+    expect(res.status).toBe(409);
   });
 
   it("deletes a claim and returns 404 afterwards", async () => {

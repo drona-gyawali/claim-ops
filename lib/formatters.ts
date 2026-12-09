@@ -132,6 +132,7 @@ export const STATUS_LABELS: Record<ClaimStatus, string> = {
   APPEAL_IN_PROGRESS: "Appeal in progress",
   APPEAL_DENIED: "Appeal denied",
   RESUBMITTED: "Resubmitted",
+  VOID: "Voided",
 };
 
 export const STATUS_ORDER: Record<ClaimStatus, number> = {
@@ -142,6 +143,7 @@ export const STATUS_ORDER: Record<ClaimStatus, number> = {
   PENDING: 4,
   PAID: 5,
   APPEAL_DENIED: 6,
+  VOID: 7,
 };
 
 export function statusLabel(status: ClaimStatus): string {
@@ -149,7 +151,7 @@ export function statusLabel(status: ClaimStatus): string {
 }
 
 export function isTerminalStatus(status: ClaimStatus): boolean {
-  return status === "PAID" || status === "APPEAL_DENIED";
+  return status === "PAID" || status === "APPEAL_DENIED" || status === "VOID";
 }
 
 export function initials(name: string): string {

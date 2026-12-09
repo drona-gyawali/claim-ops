@@ -33,6 +33,7 @@ import { StatusBadge } from "@/components/claims/status-badge";
 import { AiSuggestion } from "@/components/claim-detail/ai-suggestion";
 import { CodeFixCard } from "@/components/claim-detail/code-fix-card";
 import { AppealDialog } from "@/components/claim-detail/appeal-dialog";
+import { DuplicateDialog } from "@/components/claim-detail/duplicate-dialog";
 import { PayerIntelligence } from "@/components/claim-detail/payer-intelligence";
 import { PaymentReconciliation } from "@/components/claim-detail/payment-reconciliation";
 import { AuditTimeline } from "@/components/claim-detail/audit-timeline";
@@ -42,7 +43,7 @@ import {
 } from "@/components/claim-detail/deadline-strip";
 import { EraCheckInline } from "@/components/era/era-check-inline";
 import { useClaim } from "@/hooks/use-claim";
-import { useManualUpdate, useResubmitClaim } from "@/hooks/use-claim-actions";
+import { useResubmitClaim } from "@/hooks/use-claim-actions";
 import { downloadClaimPdf } from "@/lib/api";
 import { paymentReconciliation } from "@/lib/claims/reconciliation";
 import {
@@ -86,6 +87,15 @@ interface NextStep {
 
 function buildNextStep(claim: ClaimDetail): NextStep {
   const payer = claim.insurerLabel;
+
+  if (claim.status === "VOID") {
+    return {
+      title: "Duplicate voided",
+      hint: "This claim is archived as a duplicate. Work the original claim for this service; do not resubmit this one.",
+      primary: null,
+      secondary: { label: "Download report", action: "download", textLink: true },
+    };
+  }
 
   if (claim.status === "DENIED") {
     const denialType = claim.denialType;
@@ -133,7 +143,7 @@ function buildNextStep(claim: ClaimDetail): NextStep {
           title: "Confirm the original claim was paid",
           hint: "Verify the original claim for this service. Do not resubmit the duplicate.",
           primary: { label: "Open payer portal", action: "portal" },
-          secondary: { label: "Mark as duplicate", action: "duplicate" },
+          secondary: { label: "Void duplicate", action: "duplicate" },
         };
       case "NOT_COVERED":
         return {
@@ -223,6 +233,7 @@ export function ClaimDetailSheet({
   const [open, setOpen] = useState(Boolean(claimId));
   const [activeId, setActiveId] = useState<string | null>(claimId);
   const [appealOpen, setAppealOpen] = useState(false);
+  const [duplicateOpen, setDuplicateOpen] = useState(false);
   const [eraStarted, setEraStarted] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [openSection, setOpenSection] = useState<string | null>(null);
@@ -239,6 +250,7 @@ export function ClaimDetailSheet({
   useEffect(() => {
     setEraStarted(false);
     setAppealOpen(false);
+    setDuplicateOpen(false);
     setOpenSection(null);
   }, [activeId]);
 
@@ -253,7 +265,6 @@ export function ClaimDetailSheet({
   const query = useClaim(activeId);
   const claim = query.data;
   const resubmit = useResubmitClaim();
-  const manualUpdate = useManualUpdate();
 
   const activeIndex = useMemo(
     () => (activeId ? claims.findIndex((item) => item.id === activeId) : -1),
@@ -374,29 +385,12 @@ export function ClaimDetailSheet({
     toast("Portal opened. Come back to record the result.");
   };
 
-  const markDuplicate = async () => {
-    if (!claim) return;
-    try {
-      await manualUpdate.mutateAsync({
-        claimId: claim.id,
-        payload: {
-          note: "Marked as duplicate after reviewing the original claim.",
-        },
-      });
-      toast.success("Claim marked as duplicate");
-    } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : "Could not update the claim",
-      );
-    }
-  };
-
   const runAction = (action: PrimaryAction | SecondaryAction) => {
     if (action === "check") checkStatus();
     else if (action === "portal") openPayerPortal();
     else if (action === "appeal") setAppealOpen(true);
     else if (action === "resubmit") void handleResubmit();
-    else if (action === "duplicate") void markDuplicate();
+    else if (action === "duplicate") setDuplicateOpen(true);
     else if (action === "fix") return;
     else handleDownload();
   };
@@ -406,13 +400,15 @@ export function ClaimDetailSheet({
     claim &&
       claim.status !== "PAID" &&
       claim.status !== "APPEAL_DENIED" &&
+      claim.status !== "VOID" &&
       claim.primaryDeadline?.urgency === "EXPIRED",
   );
   const hasDenial = Boolean(claim?.denialReason || claim?.denialCode);
   const denialIsExpanded = claim?.status === "DENIED" && hasDenial;
   const denialIsCollapsed =
     (claim?.status === "APPEAL_IN_PROGRESS" ||
-      claim?.status === "APPEAL_DENIED") &&
+      claim?.status === "APPEAL_DENIED" ||
+      claim?.status === "VOID") &&
     hasDenial;
   const showReconciliation = Boolean(
     claim &&
@@ -648,11 +644,18 @@ export function ClaimDetailSheet({
         </div>
 
         {claim && (
-          <AppealDialog
-            claim={claim}
-            open={appealOpen}
-            onOpenChange={setAppealOpen}
-          />
+          <>
+            <AppealDialog
+              claim={claim}
+              open={appealOpen}
+              onOpenChange={setAppealOpen}
+            />
+            <DuplicateDialog
+              claim={claim}
+              open={duplicateOpen}
+              onOpenChange={setDuplicateOpen}
+            />
+          </>
         )}
       </SheetContent>
     </Sheet>
@@ -726,6 +729,7 @@ function Identity({ claim }: { claim: ClaimDetail }) {
 function MoneyRow({ claim }: { claim: ClaimDetail }) {
   const paid = Number.parseFloat(claim.amountPaid) > 0;
   const paidClaim = claim.status === "PAID";
+  const voided = claim.status === "VOID";
   const reconciliation = paymentReconciliation(claim);
   const recoverable = Number.parseFloat(reconciliation.recoverableAtRisk);
   const patientResponsibility = Number.parseFloat(
@@ -754,11 +758,17 @@ function MoneyRow({ claim }: { claim: ClaimDetail }) {
             value: reconciliation.contractualAdjustment,
             tone: "text-ink-muted",
           }
-    : {
-        label: "At risk",
-        value: formatCurrency(atRisk),
-        tone: atRisk > 0 ? "text-clay-700" : "text-ink",
-      };
+    : voided
+      ? {
+          label: "At risk",
+          value: formatCurrency(0),
+          tone: "text-ink-muted",
+        }
+      : {
+          label: "At risk",
+          value: formatCurrency(atRisk),
+          tone: atRisk > 0 ? "text-clay-700" : "text-ink",
+        };
 
   return (
     <div>
@@ -783,6 +793,11 @@ function MoneyRow({ claim }: { claim: ClaimDetail }) {
       {paidClaim && (
         <p className="mt-2 text-[12px] leading-5 text-ink-muted">
           Contractual adjustments are not counted as revenue at risk.
+        </p>
+      )}
+      {voided && (
+        <p className="mt-2 text-[12px] leading-5 text-ink-muted">
+          Voided duplicate claims are excluded from at-risk revenue.
         </p>
       )}
     </div>
