@@ -235,6 +235,7 @@ export function ClaimDetailSheet({
   const [appealOpen, setAppealOpen] = useState(false);
   const [duplicateOpen, setDuplicateOpen] = useState(false);
   const [eraStarted, setEraStarted] = useState(false);
+  const [eraCheckToken, setEraCheckToken] = useState(0);
   const [expanded, setExpanded] = useState(false);
   const [openSection, setOpenSection] = useState<string | null>(null);
 
@@ -244,11 +245,14 @@ export function ClaimDetailSheet({
       setOpen(true);
     } else {
       setOpen(false);
+      setEraStarted(false);
+      setEraCheckToken(0);
     }
   }, [claimId]);
 
   useEffect(() => {
     setEraStarted(false);
+    setEraCheckToken(0);
     setAppealOpen(false);
     setDuplicateOpen(false);
     setOpenSection(null);
@@ -265,6 +269,16 @@ export function ClaimDetailSheet({
   const query = useClaim(activeId);
   const claim = query.data;
   const resubmit = useResubmitClaim();
+
+  // A correction means the previous payer response is out of date. Hide it so
+  // the next "Check status" starts a fresh request instead of leaving a stale
+  // denial on screen.
+  useEffect(() => {
+    if (claim?.status === "CORRECTED") {
+      setEraStarted(false);
+      setEraCheckToken(0);
+    }
+  }, [claim?.status]);
 
   const activeIndex = useMemo(
     () => (activeId ? claims.findIndex((item) => item.id === activeId) : -1),
@@ -369,14 +383,30 @@ export function ClaimDetailSheet({
     }
   };
 
-  const checkStatus = () => {
+  const scrollToPayerResponse = () => {
     if (!claim) return;
-    setEraStarted(true);
     window.requestAnimationFrame(() => {
       document
         .getElementById(`payer-response-${claim.id}`)
         ?.scrollIntoView({ behavior: "smooth", block: "start" });
     });
+  };
+
+  const checkStatus = () => {
+    if (!claim) return;
+    if (claim.status !== "PENDING" && claim.status !== "RESUBMITTED") {
+      toast("Status checks are only available for pending or resubmitted claims.");
+      return;
+    }
+    // A check is already on screen for this claim state. Scroll to it instead
+    // of firing a duplicate request (the flow has its own "Check again").
+    if (eraStarted) {
+      scrollToPayerResponse();
+      return;
+    }
+    setEraStarted(true);
+    setEraCheckToken((token) => token + 1);
+    scrollToPayerResponse();
   };
 
   const openPayerPortal = () => {
@@ -415,9 +445,7 @@ export function ClaimDetailSheet({
       (claim.status === "PAID" ||
         Number.parseFloat(claim.amountPaid) > 0),
   );
-  const bodyKey = claim
-    ? `${claim.id}-${claim.status}-${claim.amountPaid}-${claim.updatedAt}`
-    : "loading";
+  const bodyKey = claim?.id ?? "loading";
 
   return (
     <Sheet
@@ -582,7 +610,12 @@ export function ClaimDetailSheet({
                   <h3 className="text-[14px] font-medium text-ink">
                     Payer response
                   </h3>
-                  <EraCheckInline claim={claim} started onStart={() => {}} />
+                  <EraCheckInline
+                    key={eraCheckToken}
+                    claim={claim}
+                    started
+                    onStart={() => {}}
+                  />
                 </section>
               )}
 

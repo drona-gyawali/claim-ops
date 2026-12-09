@@ -4,6 +4,7 @@ import { RefreshCw, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/claims/status-badge";
 import { EraCheckFlow } from "@/components/era/era-check-flow";
+import { statusLabel } from "@/lib/formatters";
 import type { Claim } from "@/lib/types";
 
 interface EraCheckInlineProps {
@@ -23,6 +24,9 @@ export function EraCheckInline({
     return <EraCheckFlow claim={claim} compact onOpenClaim={onOpenClaim} />;
   }
 
+  const checkable =
+    claim.status === "PENDING" || claim.status === "RESUBMITTED";
+
   return (
     <div className="rounded-xl border border-line bg-gold-50/30 p-4">
       <div className="flex items-start justify-between gap-3">
@@ -38,8 +42,9 @@ export function EraCheckInline({
               <StatusBadge status={claim.status} dot={false} />
             </div>
             <p className="mt-0.5 max-w-[330px] text-[13px] leading-5 text-ink-muted">
-              Pull the latest ERA 835 response from {claim.insurerLabel}. The
-              claim will update automatically with the payer&apos;s decision.
+              {checkable
+                ? `Pull the latest ERA 835 response from ${claim.insurerLabel}. The claim will update automatically with the payer's decision.`
+                : `This claim is ${statusLabel(claim.status).toLowerCase()}. Status checks are only available while a claim is pending or resubmitted.`}
             </p>
           </div>
         </div>
@@ -49,7 +54,7 @@ export function EraCheckInline({
           <ShieldCheck className="size-3 text-sage-700" />
           Simulated connection · no live payer contacted
         </span>
-        <Button size="sm" onClick={onStart}>
+        <Button size="sm" onClick={onStart} disabled={!checkable}>
           <RefreshCw />
           Check insurance status
         </Button>
