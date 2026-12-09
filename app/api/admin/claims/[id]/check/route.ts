@@ -48,8 +48,35 @@ export async function POST(request: NextRequest, context: RouteContext) {
       const updates: Partial<NewClaim> = { updatedAt: new Date() };
 
       if (mockResult.status === "PAID") {
+        const paidAmount = toMoneyString(mockResult.amountPaid ?? "0");
         updates.status = "PAID";
-        updates.amountPaid = toMoneyString(mockResult.amountPaid ?? "0");
+        updates.amountPaid = paidAmount;
+
+        const reconciliation = mockResult.reconciliation;
+        const difference = (
+          Number.parseFloat(claim.amountBilled) - Number.parseFloat(paidAmount)
+        ).toFixed(2);
+
+        updates.reconciliationContractualAdjustment = toMoneyString(
+          reconciliation?.contractualAdjustment ?? difference,
+        );
+        updates.reconciliationPatientResponsibility = toMoneyString(
+          reconciliation?.patientResponsibility ?? "0",
+        );
+        updates.reconciliationDeniedAmount = toMoneyString(
+          reconciliation?.deniedAmount ?? "0",
+        );
+        updates.reconciliationUnderpayment = toMoneyString(
+          reconciliation?.underpayment ?? "0",
+        );
+        updates.reconciliationExpectedAllowed =
+          reconciliation?.expectedAllowed != null
+            ? toMoneyString(reconciliation.expectedAllowed)
+            : null;
+        updates.reconciliationSource = "ERA_835";
+        updates.reconciliationNote = `ERA 835: ${mockResult.note}`;
+        updates.reconciliationReviewedBy = "ERA 835";
+        updates.reconciliationReviewedAt = new Date();
       } else if (mockResult.status === "DENIED") {
         const denialDate = today;
 
@@ -72,7 +99,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
       let note: string;
       if (mockResult.status === "PAID") {
-        note = `Paid: $${mockResult.amountPaid ?? "0.00"}`;
+        note = `Paid: $${mockResult.amountPaid ?? "0.00"}. Reconciliation imported: contractual $${updates.reconciliationContractualAdjustment ?? "0.00"}, patient $${updates.reconciliationPatientResponsibility ?? "0.00"}, denied $${updates.reconciliationDeniedAmount ?? "0.00"}, underpayment $${updates.reconciliationUnderpayment ?? "0.00"}.`;
       } else if (mockResult.status === "DENIED") {
         note = `Denied: ${mockResult.denialReason ?? "Unknown reason"} (${
           mockResult.denialCode ?? "no code"

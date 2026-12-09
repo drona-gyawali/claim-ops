@@ -8,6 +8,13 @@ export interface MockInsuranceResult {
   denialReason?: string;
   denialCode?: string;
   note: string;
+  reconciliation?: {
+    contractualAdjustment: string;
+    patientResponsibility: string;
+    deniedAmount: string;
+    underpayment: string;
+    expectedAllowed?: string;
+  };
 }
 
 type RandomFn = () => number;
@@ -193,6 +200,18 @@ export function runMockInsuranceCheck(
       amountPaid,
       paidDate: today,
       note: `Paid at ${Math.round(payRate * 100)}% of billed amount (standard payer rate)`,
+      // This mock 835 carries the allowed amount and one contractual
+      // adjustment. Real remittances can populate patient responsibility or
+      // denied lines through the same reconciliation fields.
+      reconciliation: {
+        contractualAdjustment: (
+          Number.parseFloat(claim.amountBilled) - Number.parseFloat(amountPaid)
+        ).toFixed(2),
+        patientResponsibility: "0.00",
+        deniedAmount: "0.00",
+        underpayment: "0.00",
+        expectedAllowed: amountPaid,
+      },
     };
   }
 

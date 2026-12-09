@@ -57,6 +57,33 @@ export const claims = pgTable(
     // Status
     status: claimStatusEnum("status").notNull().default("PENDING"),
 
+    // Payment reconciliation (set by ERA 835 data or manual billing review).
+    // Nullable so older claims fall back to a recorded-payment classification.
+    reconciliationContractualAdjustment: numeric(
+      "reconciliation_contractual_adjustment",
+      { precision: 10, scale: 2 },
+    ),
+    reconciliationPatientResponsibility: numeric(
+      "reconciliation_patient_responsibility",
+      { precision: 10, scale: 2 },
+    ),
+    reconciliationDeniedAmount: numeric("reconciliation_denied_amount", {
+      precision: 10,
+      scale: 2,
+    }),
+    reconciliationUnderpayment: numeric("reconciliation_underpayment", {
+      precision: 10,
+      scale: 2,
+    }),
+    reconciliationExpectedAllowed: numeric("reconciliation_expected_allowed", {
+      precision: 10,
+      scale: 2,
+    }),
+    reconciliationSource: text("reconciliation_source"),
+    reconciliationNote: text("reconciliation_note"),
+    reconciliationReviewedBy: text("reconciliation_reviewed_by"),
+    reconciliationReviewedAt: timestamp("reconciliation_reviewed_at"),
+
     // Denial info (null unless denied)
     denialReason: text("denial_reason"),
     denialCode: text("denial_code"),

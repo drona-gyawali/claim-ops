@@ -1,5 +1,6 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import type { Claim } from "@/lib/db/schema";
+import { paymentReconciliation } from "@/lib/claims/reconciliation";
 import type { DenialAnalysis } from "@/lib/validators/ai";
 import { daysUntil, todayISO } from "@/lib/insurance/rules";
 import {
@@ -24,10 +25,10 @@ const MARGIN = 50;
 const CONTENT_WIDTH = PAGE_WIDTH - MARGIN * 2;
 const LINE_HEIGHT = 14;
 
-const NAVY = rgb(0.08, 0.16, 0.3);
-const SLATE = rgb(0.24, 0.3, 0.38);
-const RED = rgb(0.68, 0.15, 0.15);
-const LIGHT_RULE = rgb(0.82, 0.85, 0.89);
+const NAVY = rgb(0.13, 0.11, 0.09);
+const SLATE = rgb(0.29, 0.26, 0.21);
+const RED = rgb(0.44, 0.19, 0.12);
+const LIGHT_RULE = rgb(0.9, 0.87, 0.82);
 
 function sanitizeText(value: string): string {
   return value
@@ -339,6 +340,45 @@ export async function buildClaimReportPdf(
   );
   writer.keyValue("Amount billed", money(claim.amountBilled));
   writer.keyValue("Amount paid", money(claim.amountPaid));
+
+  if (
+    claim.status === "PAID" ||
+    Number.parseFloat(claim.amountPaid) > 0
+  ) {
+    const reconciliation = paymentReconciliation(claim);
+    writer.sectionHeading("Payment Reconciliation");
+    writer.keyValue("Remaining balance", money(reconciliation.remainingBalance));
+    writer.keyValue(
+      "Contractual adjustment",
+      money(reconciliation.contractualAdjustment),
+    );
+    writer.keyValue(
+      "Patient responsibility",
+      money(reconciliation.patientResponsibility),
+    );
+    writer.keyValue("Denied amount", money(reconciliation.deniedAmount));
+    writer.keyValue("Underpayment", money(reconciliation.underpayment));
+    writer.keyValue(
+      "Unexplained difference",
+      money(reconciliation.unexplainedDifference),
+    );
+    writer.keyValue(
+      "Recoverable at risk",
+      money(reconciliation.recoverableAtRisk),
+    );
+    writer.keyValue("Classification source", reconciliation.source);
+    if (reconciliation.reviewedBy) {
+      writer.keyValue(
+        "Reviewed by",
+        `${reconciliation.reviewedBy}${
+          reconciliation.reviewedAt
+            ? ` on ${reconciliation.reviewedAt.slice(0, 10)}`
+            : ""
+        }`,
+      );
+    }
+    writer.paragraph(reconciliation.note, { size: 8, color: SLATE });
+  }
 
   writer.sectionHeading("Denial");
   writer.keyValue("Denial date", claim.denialDate ?? "Not recorded");
