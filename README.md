@@ -850,6 +850,14 @@ Unknown payers fall back to the Texas Medicaid (TMHP) scenario table. Every
 denial is also classified into a denial type and gets correction and appeal
 deadlines starting from the denial date.
 
+Before picking, the engine drops scenarios that contradict the claim's own
+data: CO-4 unless the claim is a telehealth service that is missing a telehealth
+modifier (`95`, `GT`, `93`, `FQ`, `GQ`), CO-197 when the payer's rules do not
+require prior authorization, and CO-29 while the claim's filing deadline is
+still open. Remaining weights are preserved and re-normalized; if every
+scenario were excluded, the full payer table is used. The 50/10/40 outcome
+split is unchanged.
+
 ### Pending response
 
 A pending response leaves the claim status unchanged except for `updatedAt`. The

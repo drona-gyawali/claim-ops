@@ -1,5 +1,5 @@
 import type { Claim } from "@/lib/db/schema";
-import { todayISO } from "@/lib/insurance/rules";
+import { INSURANCE_RULES, todayISO } from "@/lib/insurance/rules";
 
 export interface MockInsuranceResult {
   status: "PAID" | "DENIED" | "PENDING";
@@ -160,6 +160,68 @@ export const PAYER_DENIAL_SCENARIOS: Record<
   ],
 };
 
+// ─── Claim-aware scenario filters ────────────────────────────────────────────
+// The mock payer should not deny a claim for something the claim already
+// satisfies. These checks keep the demo adjudication internally consistent.
+
+const TELEHEALTH_MODIFIERS = new Set(["95", "GT", "93", "FQ", "GQ"]);
+const TELEHEALTH_PLACE_OF_SERVICE = new Set(["02", "10"]);
+
+function hasTelehealthModifier(claim: Claim): boolean {
+  const modifier = claim.cptModifier?.trim().toUpperCase();
+  return Boolean(modifier && TELEHEALTH_MODIFIERS.has(modifier));
+}
+
+function isTelehealthClaim(claim: Claim): boolean {
+  const placeOfService = claim.placeOfService?.trim();
+  return (
+    Boolean(placeOfService && TELEHEALTH_PLACE_OF_SERVICE.has(placeOfService)) ||
+    hasTelehealthModifier(claim) ||
+    /telehealth|telemedicine|virtual/i.test(claim.serviceType)
+  );
+}
+
+function scenarioApplies(
+  claim: Claim,
+  scenario: { reason: string; code: string },
+  today: string,
+): boolean {
+  switch (scenario.code) {
+    case "CO-4":
+      // A missing-modifier denial only makes sense for a telehealth service
+      // that does not already carry a telehealth modifier.
+      return isTelehealthClaim(claim) && !hasTelehealthModifier(claim);
+    case "CO-197":
+      // Do not deny for missing prior authorization when the payer's rules do
+      // not require it.
+      return INSURANCE_RULES[claim.insurer]?.requiresPriorAuth ?? true;
+    case "CO-29":
+      // Timely filing cannot be exceeded while the filing window is still open.
+      return today > claim.filingDeadline;
+    default:
+      return true;
+  }
+}
+
+/**
+ * Payer denial scenarios that do not contradict the claim's own data, keeping
+ * their configured weights. Falls back to the full payer table in the unlikely
+ * case every scenario is excluded, so a denial always has a reason.
+ */
+export function getApplicableDenialScenarios(
+  claim: Claim,
+  today: string = todayISO(),
+): Array<{ reason: string; code: string; weight: number }> {
+  const scenarios =
+    PAYER_DENIAL_SCENARIOS[claim.insurer] ??
+    PAYER_DENIAL_SCENARIOS.TX_MEDICAID_TMHP;
+  const applicable = scenarios.filter((scenario) =>
+    scenarioApplies(claim, scenario, today),
+  );
+
+  return applicable.length > 0 ? applicable : scenarios;
+}
+
 // ─── Weighted random picker ───────────────────────────────────────────────────
 
 function pickWeighted<T extends { weight: number }>(
@@ -222,9 +284,7 @@ export function runMockInsuranceCheck(
     };
   }
 
-  const scenarios =
-    PAYER_DENIAL_SCENARIOS[claim.insurer] ??
-    PAYER_DENIAL_SCENARIOS.TX_MEDICAID_TMHP;
+  const scenarios = getApplicableDenialScenarios(claim, today);
   const denial = pickWeighted(scenarios, random);
 
   return {

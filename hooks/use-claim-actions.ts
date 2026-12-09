@@ -36,6 +36,11 @@ export function useEraCheck() {
     onSuccess: (data) => {
       invalidate(data.claim.id);
     },
+    // A rejected check usually means the claim moved to a status that cannot
+    // be checked. Refresh it so the UI stops offering a retry that can't work.
+    onError: (_error, claimId) => {
+      invalidate(claimId);
+    },
   });
 }
 

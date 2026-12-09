@@ -31,6 +31,7 @@ import {
   formatDate,
   formatDateNumeric,
   shortId,
+  statusLabel,
 } from "@/lib/formatters";
 import {
   generateEraReference,
@@ -40,6 +41,8 @@ import type { Claim, EraCheckResponse } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const MIN_CONNECTION_MS = 1700;
+
+type EraCheckPhase = "connecting" | "result" | "error" | "unavailable";
 
 const STEPS = [
   { label: "Connecting to payer", threshold: 0 },
@@ -74,10 +77,18 @@ export function EraCheckFlow({
   mutationRef.current = mutation;
   const promiseRef = useRef<Promise<EraCheckResponse> | null>(null);
 
+  // A status check is only valid while the payer still has the claim open.
+  // The server enforces this too; this keeps the UI from firing a check it
+  // already knows will be rejected (for example, after a denial was recorded).
+  const checkable =
+    claim.status === "PENDING" || claim.status === "RESUBMITTED";
+  const checkableRef = useRef(checkable);
+  checkableRef.current = checkable;
+
   const [retryToken, setRetryToken] = useState(0);
   const [progress, setProgress] = useState(0);
-  const [phase, setPhase] = useState<"connecting" | "result" | "error">(
-    "connecting",
+  const [phase, setPhase] = useState<EraCheckPhase>(
+    checkable ? "connecting" : "unavailable",
   );
   const [result, setResult] = useState<EraCheckResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -86,10 +97,16 @@ export function EraCheckFlow({
 
   useEffect(() => {
     let cancelled = false;
-    setPhase("connecting");
     setProgress(0);
     setResult(null);
     setError(null);
+
+    if (!checkableRef.current) {
+      setPhase("unavailable");
+      return;
+    }
+
+    setPhase("connecting");
 
     const startedAt = Date.now();
     const tick = window.setInterval(() => {
@@ -275,6 +292,26 @@ export function EraCheckFlow({
         </div>
       )}
 
+      {phase === "unavailable" && (
+        <div className="rounded-xl border border-line bg-canvas-deep/40 p-4">
+          <div className="flex items-start gap-3">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface text-ink-muted ring-1 ring-inset ring-line">
+              <ShieldCheck className="size-4" />
+            </span>
+            <div>
+              <p className="text-[13px] font-medium text-ink">
+                Status check not available
+              </p>
+              <p className="mt-0.5 text-[12px] leading-5 text-ink-muted">
+                This claim is {statusLabel(claim.status).toLowerCase()}. Payer
+                status checks are only available while a claim is pending or
+                resubmitted.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
       {phase === "error" && (
         <div className="rounded-xl border border-clay-200 bg-clay-50/80 p-4">
           <div className="flex items-start gap-3">
@@ -290,12 +327,14 @@ export function EraCheckFlow({
               </p>
             </div>
           </div>
-          <div className="mt-3 flex justify-end gap-2">
-            <Button variant="secondary" size="sm" className="shadow-none hover:shadow-none" onClick={retry}>
-              <RefreshCcw />
-              Try again
-            </Button>
-          </div>
+          {checkable && (
+            <div className="mt-3 flex justify-end gap-2">
+              <Button variant="secondary" size="sm" className="shadow-none hover:shadow-none" onClick={retry}>
+                <RefreshCcw />
+                Try again
+              </Button>
+            </div>
+          )}
         </div>
       )}
 
