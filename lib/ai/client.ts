@@ -6,7 +6,7 @@ import type { z } from "zod";
 import { AI_PROVIDER_VALUES, type AIProvider } from "@/lib/domain";
 
 export const PROVIDER_MODEL_IDS: Record<AIProvider, string> = {
-  gemini: "gemini-2.5-flash",
+  gemini: "gemini-3.5-flash-lite",
   openai: "gpt-4o-mini",
   claude: "claude-sonnet-4-6",
 };

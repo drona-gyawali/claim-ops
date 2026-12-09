@@ -48,9 +48,12 @@ export async function POST(request: NextRequest, context: RouteContext) {
         claim.denialType ??
         classifyDenial(claim.denialCode, claim.denialReason ?? "");
 
-      if (effectiveDenialType !== "CODING_ERROR") {
+      if (
+        effectiveDenialType !== "CODING_ERROR" &&
+        effectiveDenialType !== "MISSING_INFO"
+      ) {
         throw conflict(
-          `Only CODING_ERROR denials can be fixed with a code correction. This claim is ${effectiveDenialType}.`,
+          `Only coding-error or missing-information denials can be fixed with a correction. This claim is ${effectiveDenialType}.`,
         );
       }
 

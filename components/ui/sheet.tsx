@@ -16,7 +16,7 @@ const SheetOverlay = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <SheetPrimitive.Overlay
     className={cn(
-      "fixed inset-0 z-50 bg-ink/25 backdrop-blur-[1.5px] data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in",
+      "fixed inset-0 z-50 bg-ink/20 data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in",
       className,
     )}
     {...props}
@@ -40,7 +40,7 @@ const SheetContent = React.forwardRef<
     <SheetPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed inset-y-0 z-50 flex h-full w-full flex-col border-line bg-surface shadow-sheet outline-none sm:w-[520px]",
+        "fixed inset-y-0 z-50 flex h-full w-full flex-col border-line bg-surface shadow-sheet outline-none sm:w-[560px]",
         side === "right" ? "right-0 sm:border-l" : "left-0 sm:border-r",
         side === "right"
           ? "data-[state=open]:animate-sheet-in data-[state=closed]:animate-sheet-out"
@@ -89,7 +89,7 @@ const SheetTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <SheetPrimitive.Title
     ref={ref}
-    className={cn("text-[20px] font-bold text-ink", className)}
+    className={cn("text-[20px] font-medium text-ink", className)}
     {...props}
   />
 ));

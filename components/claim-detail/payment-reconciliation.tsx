@@ -180,11 +180,11 @@ export function PaymentReconciliation({ claim }: { claim: Claim }) {
   return (
     <section>
       <div className="mb-2 flex items-center justify-between gap-2">
-        <h3 className="text-[9px] font-semibold uppercase tracking-[0.1em] text-ink-muted">
+        <h3 className="text-[14px] font-medium text-ink">
           Payment reconciliation
         </h3>
         <div className="flex items-center gap-1.5">
-          <span className="truncate text-[9px] text-ink-muted/60">
+          <span className="truncate text-[12px] text-ink-muted">
             {SOURCE_LABELS[rec.source]}
           </span>
           {canReview && !editing && (
@@ -192,7 +192,7 @@ export function PaymentReconciliation({ claim }: { claim: Claim }) {
               variant="ghost"
               size="xs"
               onClick={startReview}
-              className="-mr-1 h-6 px-1.5 text-[9px] text-ink-muted"
+              className="-mr-1 h-7 px-1.5 text-[12px] text-ink-muted"
             >
               <Pencil />
               Review
@@ -201,16 +201,16 @@ export function PaymentReconciliation({ claim }: { claim: Claim }) {
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-sm">
+      <div className="overflow-hidden rounded-xl border border-line bg-surface">
         <div className="flex items-start gap-3 border-b border-line/70 bg-canvas-deep/30 px-4 py-3">
           <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-ink text-gold-300">
             <Scale className="size-3.5" />
           </span>
           <div className="min-w-0">
-            <p className="text-[11.5px] font-semibold text-ink">
+            <p className="text-[13px] font-medium text-ink">
               Payment reconciliation review
             </p>
-            <p className="mt-0.5 text-[9.5px] leading-4 text-ink-muted/80">
+            <p className="mt-0.5 text-[12px] leading-5 text-ink-muted">
               Enter adjustment amounts from the ERA 835 or manually classify
               the remaining balance. Any unclassified amount will be calculated
               automatically.
@@ -276,7 +276,7 @@ export function PaymentReconciliation({ claim }: { claim: Claim }) {
             <div className="mt-2.5">
               <Label
                 htmlFor="recon-note"
-                className="mb-1 block text-[9px] font-semibold uppercase tracking-[0.08em] text-ink-muted/70"
+                className="mb-1 block text-[12px] font-medium text-ink-muted"
               >
                 Review note
               </Label>
@@ -288,20 +288,20 @@ export function PaymentReconciliation({ claim }: { claim: Claim }) {
                   setForm((prev) => ({ ...prev, note: event.target.value }))
                 }
                 placeholder="Optional context for this classification"
-                className="min-h-0 resize-none text-[11px]"
+                className="min-h-0 resize-none text-[13px]"
               />
             </div>
 
-            <div className="mt-3 flex items-center justify-between rounded-lg border border-line bg-canvas-deep/30 px-3 py-2 text-[10px]">
+            <div className="mt-3 flex items-center justify-between rounded-lg border border-line bg-canvas-deep/30 px-3 py-2 text-[12px]">
               <span className="text-ink-muted">
                 Remaining{" "}
-                <span className="font-semibold tabular-nums text-ink">
+                <span className="font-medium tabular-nums text-ink">
                   {formatCurrency(remainingCents / 100)}
                 </span>
               </span>
               <span
                 className={cn(
-                  "font-semibold tabular-nums",
+                  "font-medium tabular-nums",
                   formExcessCents > 0
                     ? "text-clay-700"
                     : formUnexplainedCents > 0
@@ -316,7 +316,7 @@ export function PaymentReconciliation({ claim }: { claim: Claim }) {
             </div>
 
             {formError && (
-              <p className="mt-2 text-[10px] font-medium text-clay-700">
+              <p className="mt-2 text-[12px] font-medium text-clay-700">
                 {formError}
               </p>
             )}
@@ -331,7 +331,9 @@ export function PaymentReconciliation({ claim }: { claim: Claim }) {
                 Cancel
               </Button>
               <Button
+                variant="secondary"
                 size="sm"
+                className="shadow-none hover:shadow-none"
                 onClick={save}
                 loading={saveReconciliation.isPending}
                 disabled={formExcessCents > 0}
@@ -343,11 +345,11 @@ export function PaymentReconciliation({ claim }: { claim: Claim }) {
         ) : (
           <>
             <div className="px-4 pb-1 pt-3">
-              <p className="text-[10.5px] leading-4 text-ink-muted">
+              <p className="text-[13px] leading-5 text-ink-muted">
                 {recoverable > 0 ? (
                   <>
                     Only{" "}
-                    <span className="font-semibold text-clay-700">
+                    <span className="font-medium text-clay-700">
                       {formatCurrency(recoverable)}
                     </span>{" "}
                     is potentially recoverable. Contractual and patient amounts
@@ -379,16 +381,16 @@ export function PaymentReconciliation({ claim }: { claim: Claim }) {
                     className="flex items-center justify-between gap-3 py-2"
                   >
                     <dt className="min-w-0">
-                      <p className="text-[10.5px] font-medium text-ink-muted">
+                      <p className="text-[13px] font-medium text-ink-muted">
                         {row.label}
                       </p>
-                      <p className="text-[9px] text-ink-muted/60">
+                      <p className="text-[12px] text-ink-muted">
                         {row.hint}
                       </p>
                     </dt>
                     <dd
                       className={cn(
-                        "flex shrink-0 items-center gap-1.5 text-[11px] font-semibold tabular-nums",
+                        "flex shrink-0 items-center gap-1.5 text-[13px] font-medium tabular-nums",
                         row.tone,
                       )}
                     >
@@ -396,7 +398,7 @@ export function PaymentReconciliation({ claim }: { claim: Claim }) {
                       {row.badge && (
                         <Badge
                           variant={row.badgeVariant}
-                          className="px-1.5 py-0 text-[8px] font-semibold uppercase tracking-[0.04em]"
+                          className="px-1.5 py-0 text-[12px] font-medium"
                         >
                           {row.badge}
                         </Badge>
@@ -431,9 +433,9 @@ export function PaymentReconciliation({ claim }: { claim: Claim }) {
         </div>
 
         <div className="border-t border-line/60 px-4 py-2.5">
-          <p className="text-[9px] leading-4 text-ink-muted/70">{rec.note}</p>
+          <p className="text-[12px] leading-5 text-ink-muted">{rec.note}</p>
           {(rec.reviewedBy || rec.reviewedAt) && (
-            <p className="mt-0.5 text-[9px] leading-4 text-ink-muted/60">
+            <p className="mt-0.5 text-[12px] leading-5 text-ink-muted">
               Reviewed by {rec.reviewedBy ?? "billing"}
               {rec.reviewedAt ? ` · ${formatDate(rec.reviewedAt)}` : ""}
             </p>
@@ -461,12 +463,12 @@ function MoneyField({
     <div>
       <Label
         htmlFor={id}
-        className="mb-1 block text-[9px] font-semibold uppercase tracking-[0.08em] text-ink-muted/70"
+        className="mb-1 block text-[12px] font-medium text-ink-muted"
       >
         {label}
       </Label>
       <div className="relative">
-        <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] font-medium text-ink-muted/60">
+        <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[12px] font-medium text-ink-muted">
           $
         </span>
         <Input
@@ -478,7 +480,7 @@ function MoneyField({
           value={value}
           placeholder={placeholder}
           onChange={(event) => onChange(event.target.value)}
-          className="h-8 pl-6 text-right text-[11px] tabular-nums"
+          className="h-9 pl-6 text-right text-[13px] tabular-nums"
         />
       </div>
     </div>
@@ -498,16 +500,16 @@ function SummaryCell({
 }) {
   return (
     <div className="px-3 py-2.5">
-      <p className="text-[8px] font-semibold uppercase tracking-[0.06em] text-ink-muted/70">
+      <p className="text-[12px] font-medium text-ink-muted">
         {label}
       </p>
       <p
         className={cn(
-          "mt-0.5 flex items-center gap-1 text-[10.5px] font-semibold tabular-nums text-ink",
+          "mt-0.5 flex items-center gap-1 text-[13px] font-medium tabular-nums text-ink",
           tone,
         )}
       >
-        {Icon && <Icon className="size-3" />}
+        {Icon && <Icon className="size-3.5" />}
         {value}
       </p>
     </div>

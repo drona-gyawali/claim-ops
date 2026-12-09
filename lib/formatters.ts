@@ -115,7 +115,10 @@ export function getUrgencyFromDays(
 }
 
 export function formatDaysLabel(days: number): string {
-  if (days < 0) return "Expired";
+  if (days < 0) {
+    const overdue = Math.abs(days);
+    return overdue === 1 ? "1 day overdue" : `${overdue} days overdue`;
+  }
   if (days === 0) return "Due today";
   if (days === 1) return "1 day left";
   return `${days} days left`;

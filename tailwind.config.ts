@@ -185,8 +185,8 @@ const config: Config = {
         "fade-in": "fade-in 240ms ease-out both",
         "fade-out": "fade-out 160ms ease-in both",
         "overlay-in": "overlay-in 200ms ease-out both",
-        "sheet-in": "sheet-in 300ms cubic-bezier(0.16, 1, 0.3, 1) both",
-        "sheet-out": "sheet-out 200ms ease-in both",
+        "sheet-in": "sheet-in 220ms ease-out both",
+        "sheet-out": "sheet-out 180ms ease-in both",
         "dialog-in": "dialog-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both",
         "dialog-out": "dialog-out 160ms ease-in both",
         "dialog-content-in":

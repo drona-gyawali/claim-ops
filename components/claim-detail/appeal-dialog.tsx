@@ -9,7 +9,6 @@ import {
   Check,
   CheckCircle2,
   ClipboardCopy,
-  Clock3,
   Download,
   FileCheck2,
   FileText,
@@ -34,9 +33,9 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
-import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { AiProvenance } from "@/components/ai/ai-provenance";
+import { DeadlineStrip } from "@/components/claim-detail/deadline-strip";
 import { useAiLetter } from "@/hooks/use-ai";
 import { useAppealSubmission } from "@/hooks/use-claim-actions";
 import {
@@ -51,23 +50,12 @@ import {
   formatCurrency,
   formatDate,
   formatDateTime,
-  formatDaysLabel,
-  formatDaysLeft,
-  getUrgencyFromDays,
   shortId,
 } from "@/lib/formatters";
-import { INSURER_SHORT_LABELS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import type { ClaimDetail } from "@/lib/types";
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-const URGENCY_PILL = {
-  EXPIRED: "border-clay-200 bg-clay-50 text-clay-700",
-  RED: "border-clay-200 bg-clay-50 text-clay-700",
-  YELLOW: "border-gold-200 bg-gold-50 text-gold-700",
-  GREEN: "border-sage-200 bg-sage-50 text-sage-700",
-} as const;
 
 interface AppealDialogProps {
   claim: ClaimDetail;
@@ -108,13 +96,6 @@ export function AppealDialog({ claim, open, onOpenChange }: AppealDialogProps) {
   }, [open, claim.id]);
 
   const letter = editing ? draft : (letterQuery.data?.letter ?? "");
-  const payerShort =
-    INSURER_SHORT_LABELS[claim.insurer] ?? claim.insurerLabel;
-  const appealDays = claim.appealDeadline
-    ? formatDaysLeft(claim.appealDeadline)
-    : null;
-  const urgency =
-    appealDays === null ? null : getUrgencyFromDays(appealDays);
 
   const copyLetter = async () => {
     try {
@@ -202,7 +183,7 @@ export function AppealDialog({ claim, open, onOpenChange }: AppealDialogProps) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         hideClose={phase === "submitting"}
-        className="h-[88vh] w-[calc(100%-3rem)] max-w-[1060px] gap-0 overflow-hidden p-0"
+        className="h-[85vh] w-[calc(100%-3rem)] max-w-[960px] gap-0 overflow-hidden p-0"
         onEscapeKeyDown={(event) => {
           if (phase === "submitting") event.preventDefault();
         }}
@@ -218,7 +199,7 @@ export function AppealDialog({ claim, open, onOpenChange }: AppealDialogProps) {
             <div>
               <div className="flex items-center gap-2">
                 <DialogTitle>Appeal packet</DialogTitle>
-                <Badge variant="gold" className="text-[9px] uppercase tracking-[0.08em]">
+                <Badge variant="gold" className="text-[12px] font-medium">
                   In-app submission
                 </Badge>
               </div>
@@ -229,6 +210,10 @@ export function AppealDialog({ claim, open, onOpenChange }: AppealDialogProps) {
             </div>
           </div>
         </DialogHeader>
+
+        <div className="shrink-0 border-b border-gold-100 bg-gold-50/60 px-5 py-2 text-[12px] leading-5 text-gold-900">
+          Review the letter and attach supporting records before you send it.
+        </div>
 
         {phase === "submitting" ? (
           <SubmissionProgress
@@ -245,16 +230,16 @@ export function AppealDialog({ claim, open, onOpenChange }: AppealDialogProps) {
           />
         ) : (
           <>
-            <div className="grid min-h-0 flex-1 md:grid-cols-[286px_1fr]">
+            <div className="grid min-h-0 flex-1 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
               <aside className="hidden min-h-0 flex-col overflow-y-auto border-r border-line bg-canvas-deep/40 p-4 scrollbar-thin md:flex">
-                <div className="rounded-xl border border-line bg-surface p-3.5 shadow-sm">
-                  <p className="text-[9px] font-bold uppercase tracking-[0.1em] text-ink-muted/70">
+                <div className="rounded-xl border border-line bg-surface p-3.5">
+                  <p className="text-[12px] font-medium text-ink-muted">
                     Claim snapshot
                   </p>
-                  <p className="mt-2 text-[13px] font-semibold text-ink">
+                  <p className="mt-2 text-[13px] font-medium text-ink">
                     {claim.patientName}
                   </p>
-                  <p className="text-[10.5px] text-ink-muted">
+                  <p className="text-[12px] text-ink-muted">
                     {claim.insurerLabel}
                   </p>
                   <div className="mt-3 space-y-1.5 border-t border-line pt-2.5">
@@ -268,20 +253,20 @@ export function AppealDialog({ claim, open, onOpenChange }: AppealDialogProps) {
                     />
                     <SidebarRow label="Denial" value={claim.denialCode ?? "—"} mono />
                   </div>
-                  <p className="mt-2 line-clamp-2 rounded-md bg-clay-50 px-2 py-1.5 text-[10px] leading-4 text-clay-700">
+                  <p className="mt-2 line-clamp-2 rounded-md bg-clay-50 px-2 py-1.5 text-[12px] leading-4 text-clay-700">
                     {claim.denialReason}
                   </p>
                 </div>
 
-                <div className="mt-3 rounded-xl border border-line bg-surface p-3.5 shadow-sm">
-                  <div className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.1em] text-ink-muted/70">
+                <div className="mt-3 rounded-xl border border-line bg-surface p-3.5">
+                  <div className="flex items-center gap-1.5 text-[12px] font-medium text-ink-muted">
                     <Building2 className="size-3" />
                     Submitting to
                   </div>
-                  <p className="mt-2 text-[12px] font-semibold text-ink">
+                  <p className="mt-2 text-[12px] font-medium text-ink">
                     {claim.insurerLabel}
                   </p>
-                  <p className="text-[10.5px] text-ink-muted">
+                  <p className="text-[12px] text-ink-muted">
                     Appeals Department
                   </p>
                   <div className="mt-2.5 space-y-1.5 border-t border-line pt-2.5">
@@ -289,34 +274,16 @@ export function AppealDialog({ claim, open, onOpenChange }: AppealDialogProps) {
                     <SidebarRow label="From" value="Athon Revenue Cycle" />
                     <SidebarRow label="Format" value="835 / appeal packet" />
                   </div>
-                  <div className="mt-2.5 flex items-center gap-1.5 rounded-md bg-sage-50 px-2 py-1 text-[9.5px] font-medium text-sage-700">
+                  <div className="mt-2.5 flex items-center gap-1.5 rounded-md bg-sage-50 px-2 py-1 text-[12px] font-medium text-sage-700">
                     <Lock className="size-2.5" />
                     Secure · encrypted in transit
                   </div>
                 </div>
 
-                <div
-                  className={cn(
-                    "mt-3 rounded-xl border p-3.5",
-                    urgency ? URGENCY_PILL[urgency] : "border-line bg-surface",
-                  )}
-                >
-                  <div className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.1em] opacity-70">
-                    <Clock3 className="size-3" />
-                    Appeal deadline
-                  </div>
-                  <p className="mt-1.5 text-[12px] font-semibold">
-                    {formatDate(claim.appealDeadline)}
-                  </p>
-                  <p className="text-[10.5px] opacity-80">
-                    {appealDays === null
-                      ? "No deadline stored"
-                      : formatDaysLabel(appealDays)}
-                  </p>
-                </div>
+                <DeadlineStrip claim={claim} className="mt-3" />
 
-                <div className="mt-3 rounded-xl border border-line bg-surface p-3.5 shadow-sm">
-                  <p className="text-[9px] font-bold uppercase tracking-[0.1em] text-ink-muted/70">
+                <div className="mt-3 rounded-xl border border-line bg-surface p-3.5">
+                  <p className="text-[12px] font-medium text-ink-muted">
                     Packet contents
                   </p>
                   <ul className="mt-2 space-y-1.5">
@@ -328,7 +295,7 @@ export function AppealDialog({ claim, open, onOpenChange }: AppealDialogProps) {
                     ].map((item) => (
                       <li
                         key={item}
-                        className="flex items-center gap-1.5 text-[10.5px] text-ink-muted"
+                        className="flex items-center gap-1.5 text-[12px] text-ink-muted"
                       >
                         <CheckCircle2 className="size-3 text-sage-700" />
                         {item}
@@ -338,7 +305,7 @@ export function AppealDialog({ claim, open, onOpenChange }: AppealDialogProps) {
                 </div>
 
                 <div className="mt-3">
-                  <Label htmlFor="appeal-note" className="text-[9px]">
+                  <Label htmlFor="appeal-note" className="text-[12px]">
                     Internal note
                   </Label>
                   <Textarea
@@ -347,18 +314,18 @@ export function AppealDialog({ claim, open, onOpenChange }: AppealDialogProps) {
                     onChange={(event) => setNote(event.target.value)}
                     maxLength={500}
                     placeholder="Optional note for the audit log…"
-                    className="mt-1.5 min-h-[74px] bg-surface text-[11px]"
+                    className="mt-1.5 min-h-[74px] bg-surface text-[13px]"
                   />
                 </div>
               </aside>
 
               <section className="flex min-h-0 flex-col bg-canvas-deep/60">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/80 bg-surface/70 px-4 py-2.5 backdrop-blur">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/80 bg-surface/70 px-4 py-2.5">
                   <div className="flex items-center gap-2">
                     <span className="flex size-6 items-center justify-center rounded-md bg-surface text-gold-700 ring-1 ring-inset ring-line">
                       <FileText className="size-3" />
                     </span>
-                    <p className="text-[11px] font-semibold text-ink">
+                    <p className="text-[13px] font-medium text-ink">
                       Appeal letter
                     </p>
                     {letterQuery.data && !editing && (
@@ -371,7 +338,7 @@ export function AppealDialog({ claim, open, onOpenChange }: AppealDialogProps) {
                       />
                     )}
                     {editing && (
-                      <Badge variant="gold" className="text-[9px]">
+                      <Badge variant="gold" className="text-[12px]">
                         Editing
                       </Badge>
                     )}
@@ -380,7 +347,7 @@ export function AppealDialog({ claim, open, onOpenChange }: AppealDialogProps) {
                     {editing ? (
                       <Button
                         variant="ghost"
-                        size="xs"
+                        size="sm"
                         onClick={() => setEditing(false)}
                       >
                         <Check /> Done editing
@@ -388,7 +355,7 @@ export function AppealDialog({ claim, open, onOpenChange }: AppealDialogProps) {
                     ) : (
                       <Button
                         variant="ghost"
-                        size="xs"
+                        size="sm"
                         onClick={startEditing}
                         disabled={!letter}
                       >
@@ -397,7 +364,7 @@ export function AppealDialog({ claim, open, onOpenChange }: AppealDialogProps) {
                     )}
                     <Button
                       variant="ghost"
-                      size="xs"
+                      size="sm"
                       onClick={() =>
                         letterQuery.refresh.mutate(undefined, {
                           onSuccess: () => toast.success("Appeal letter regenerated"),
@@ -419,7 +386,7 @@ export function AppealDialog({ claim, open, onOpenChange }: AppealDialogProps) {
                     </Button>
                     <Button
                       variant="ghost"
-                      size="xs"
+                      size="sm"
                       onClick={copyLetter}
                       disabled={!letter}
                     >
@@ -427,7 +394,7 @@ export function AppealDialog({ claim, open, onOpenChange }: AppealDialogProps) {
                     </Button>
                     <Button
                       variant="ghost"
-                      size="xs"
+                      size="sm"
                       onClick={downloadLetter}
                       disabled={!letter}
                     >
@@ -444,15 +411,15 @@ export function AppealDialog({ claim, open, onOpenChange }: AppealDialogProps) {
                       <div className="flex items-start gap-2.5">
                         <AlertCircle className="mt-0.5 size-4 text-clay-700" />
                         <div>
-                          <p className="text-[12px] font-semibold text-clay-800">
+                          <p className="text-[12px] font-medium text-clay-800">
                             Could not draft the appeal letter
                           </p>
-                          <p className="mt-1 text-[11px] leading-5 text-clay-700/80">
+                          <p className="mt-1 text-[13px] leading-5 text-clay-700">
                             {letterQuery.error?.message ??
                               "The drafting service did not respond."}
                           </p>
                           <Button
-                            size="xs"
+                            size="sm"
                             variant="secondary"
                             className="mt-2"
                             onClick={() => letterQuery.refetch()}
@@ -463,37 +430,37 @@ export function AppealDialog({ claim, open, onOpenChange }: AppealDialogProps) {
                       </div>
                     </div>
                   ) : editing ? (
-                    <div className="mx-auto max-w-[680px] rounded-lg border border-line bg-surface p-4 shadow-sm">
+                    <div className="mx-auto max-w-[680px] rounded-lg border border-line bg-surface p-4">
                       <Label htmlFor="letter-draft">Edit appeal letter</Label>
                       <Textarea
                         id="letter-draft"
                         value={draft}
                         onChange={(event) => setDraft(event.target.value)}
-                        className="mt-2 min-h-[420px] font-serif text-[12.5px] leading-6"
+                        className="mt-2 min-h-[420px] font-serif text-[13px] leading-6"
                       />
-                      <p className="mt-1 text-right text-[9.5px] text-ink-muted/70">
+                      <p className="mt-1 text-right text-[12px] text-ink-muted">
                         {draft.length} characters
                       </p>
                     </div>
                   ) : (
-                    <article className="print-letter mx-auto max-w-[680px] rounded-lg border border-line bg-surface p-7 shadow-[0_2px_16px_-6px_rgba(41,32,23,0.12)] md:p-9">
+                    <article className="print-letter mx-auto max-w-[680px] rounded-lg border border-line bg-surface p-7 md:p-9">
                       <div className="flex items-start justify-between border-b border-line pb-4">
                         <div>
-                          <p className="text-[12px] font-bold tracking-[0.04em] text-gold-700">
-                            ATHON BEHAVIORAL HEALTH
+                          <p className="text-[14px] font-medium text-gold-700">
+                            Athon Behavioral Health
                           </p>
-                          <p className="mt-0.5 text-[9px] uppercase tracking-[0.12em] text-ink-muted/70">
+                          <p className="mt-0.5 text-[12px] text-ink-muted">
                             Revenue Cycle & Appeals
                           </p>
                         </div>
-                        <span className="rounded border border-gold-200 bg-gold-50 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-[0.14em] text-gold-700">
+                        <span className="rounded border border-gold-200 bg-gold-50 px-1.5 py-0.5 text-[12px] font-medium text-gold-700">
                           Draft
                         </span>
                       </div>
-                      <div className="mt-5 whitespace-pre-wrap font-serif text-[12.5px] leading-[1.95] text-ink">
+                      <div className="mt-5 whitespace-pre-wrap font-serif text-[13px] leading-[1.95] text-ink">
                         {letter}
                       </div>
-                        <div className="mt-8 border-t border-line pt-3 text-[8.5px] uppercase tracking-[0.1em] text-ink-muted/45">
+                        <div className="mt-8 border-t border-line pt-3 text-[12px] text-ink-muted">
                           Prepared with Athon Billing · Verify payer policy before
                           submission
                         </div>
@@ -503,7 +470,7 @@ export function AppealDialog({ claim, open, onOpenChange }: AppealDialogProps) {
 
                 {error && (
                   <div className="border-t border-clay-100 bg-clay-50 px-4 py-2">
-                    <p className="flex items-center gap-1.5 text-[10.5px] text-clay-700">
+                    <p className="flex items-center gap-1.5 text-[12px] text-clay-700">
                       <AlertCircle className="size-3" />
                       {error}
                     </p>
@@ -511,7 +478,7 @@ export function AppealDialog({ claim, open, onOpenChange }: AppealDialogProps) {
                 )}
 
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-surface px-4 py-3">
-                  <p className="flex items-center gap-1.5 text-[9.5px] text-ink-muted/70">
+                  <p className="flex items-center gap-1.5 text-[12px] text-ink-muted">
                     <ShieldCheck className="size-3 text-sage-700" />
                     Demo transaction · nothing leaves this environment
                   </p>
@@ -533,7 +500,7 @@ export function AppealDialog({ claim, open, onOpenChange }: AppealDialogProps) {
                       }
                     >
                       <Send />
-                      Submit appeal to {payerShort}
+                      Mark appeal submitted
                     </Button>
                   </div>
                 </div>
@@ -564,19 +531,19 @@ function SubmissionProgress({
           <Send className="size-6" />
         </span>
       </div>
-      <p className="mt-4 text-[10px] font-bold uppercase tracking-[0.14em] text-gold-700">
+      <p className="mt-4 text-[12px] font-medium text-gold-700">
         Secure transmission
       </p>
-      <h3 className="mt-1 text-[18px] font-semibold tracking-[-0.02em] text-ink">
+      <h3 className="mt-1 text-[18px] font-medium tracking-[-0.02em] text-ink">
         Submitting appeal to {claim.insurerLabel}
       </h3>
-      <p className="mt-1 max-w-md text-[11.5px] leading-5 text-ink-muted">
+      <p className="mt-1 max-w-md text-[13px] leading-5 text-ink-muted">
         The packet is being prepared, signed, and transmitted to the
         payer&apos;s appeals department. Keep this window open.
       </p>
 
       <div className="mt-6 w-full max-w-md">
-        <div className="mb-2 flex items-center justify-between text-[10px] font-medium text-ink-muted">
+        <div className="mb-2 flex items-center justify-between text-[12px] font-medium text-ink-muted">
           <span>{steps[Math.min(step, steps.length - 1)] ?? "Finalizing"}</span>
           <span className="tabular-nums">{progress}%</span>
         </div>
@@ -595,14 +562,14 @@ function SubmissionProgress({
             <div
               key={label}
               className={cn(
-                "flex items-center gap-2.5 rounded-lg border px-3 py-2 text-[11px] transition-colors",
+                "flex items-center gap-2.5 rounded-lg border px-3 py-2 text-[13px] transition-colors",
                 complete &&
                   "border-sage-100 bg-sage-50/60 text-ink-muted",
                 active &&
-                  "border-gold-200 bg-surface text-ink shadow-sm",
+                  "border-gold-200 bg-surface text-ink",
                 !complete &&
                   !active &&
-                  "border-transparent bg-transparent text-ink-muted/70",
+                  "border-transparent bg-transparent text-ink-muted",
               )}
             >
               <span
@@ -612,7 +579,7 @@ function SubmissionProgress({
                   active && "border-gold-200 bg-gold-50 text-gold-700",
                   !complete &&
                     !active &&
-                    "border-line bg-surface text-ink-muted/45",
+                    "border-line bg-surface text-ink-muted",
                 )}
               >
                 {complete ? (
@@ -629,7 +596,7 @@ function SubmissionProgress({
                   {[0, 1, 2].map((dot) => (
                     <span
                       key={dot}
-                      className="size-1 animate-bounce rounded-full bg-gold-600"
+                      className="size-1 animate-soft-pulse rounded-full bg-gold-600"
                       style={{ animationDelay: `${dot * 120}ms` }}
                     />
                   ))}
@@ -640,7 +607,7 @@ function SubmissionProgress({
         })}
       </div>
 
-      <div className="mt-6 flex items-center gap-3 text-[9.5px] text-ink-muted/70">
+      <div className="mt-6 flex items-center gap-3 text-[12px] text-ink-muted">
         <span className="inline-flex items-center gap-1">
           <Lock className="size-3 text-sage-700" /> Encrypted
         </span>
@@ -674,25 +641,25 @@ function SubmittedView({
               <CheckCircle2 className="size-7" />
             </span>
           </div>
-          <p className="mt-4 text-[10px] font-bold uppercase tracking-[0.14em] text-sage-700">
+          <p className="mt-4 text-[12px] font-medium text-sage-700">
             Appeal submitted
           </p>
-          <h3 className="mt-1 text-[20px] font-semibold tracking-[-0.02em] text-ink">
+          <h3 className="mt-1 text-[20px] font-medium tracking-[-0.02em] text-ink">
             {claim.insurerLabel} has been notified
           </h3>
           <p className="mt-1.5 max-w-md text-[12px] leading-5 text-ink-muted">
             The appeal packet for {claim.patientName} was accepted by the
             payer&apos;s electronic appeals gateway. The claim is now marked{" "}
-            <span className="font-semibold text-gold-700">
+            <span className="font-medium text-gold-700">
               Appeal in progress
             </span>
             .
           </p>
         </div>
 
-        <div className="mt-6 overflow-hidden rounded-xl border border-line bg-surface shadow-sm">
+        <div className="mt-6 overflow-hidden rounded-xl border border-line bg-surface">
           <div className="border-b border-line bg-canvas-deep/40 px-4 py-2.5">
-            <p className="text-[9px] font-bold uppercase tracking-[0.1em] text-ink-muted/70">
+            <p className="text-[12px] font-medium text-ink-muted">
               Submission receipt
             </p>
           </div>
@@ -725,7 +692,7 @@ function SubmittedView({
               valueClassName="text-gold-700"
             />
           </div>
-          <div className="border-t border-line bg-canvas-deep/40 px-4 py-2.5 text-[9.5px] text-ink-muted/70">
+          <div className="border-t border-line bg-canvas-deep/40 px-4 py-2.5 text-[12px] text-ink-muted">
             Acknowledgement received · decision typically within 30–60 days
           </div>
         </div>
@@ -733,13 +700,13 @@ function SubmittedView({
         {result.warning && (
           <div className="mt-3 flex items-start gap-2 rounded-lg border border-gold-200 bg-gold-50 px-3 py-2">
             <AlertCircle className="mt-0.5 size-3.5 shrink-0 text-gold-700" />
-            <p className="text-[10.5px] leading-4 text-gold-800">
+            <p className="text-[12px] leading-4 text-gold-800">
               {result.warning}
             </p>
           </div>
         )}
 
-        <div className="mt-4 flex items-center justify-center gap-2 text-[9.5px] text-ink-muted/70">
+        <div className="mt-4 flex items-center justify-center gap-2 text-[12px] text-ink-muted">
           <ShieldCheck className="size-3 text-sage-700" />
           Receipt created by Athon secure gateway · demo submission
         </div>
@@ -781,13 +748,13 @@ function SubmittedView({
 
 function LetterLoading() {
   return (
-    <div className="mx-auto max-w-[680px] rounded-lg border border-line bg-surface p-8 shadow-sm">
+    <div className="mx-auto max-w-[680px] rounded-lg border border-line bg-surface p-8">
       <div className="flex items-center gap-2 border-b border-line pb-4">
         <Sparkles className="size-4 animate-soft-pulse text-gold-700" />
-        <p className="text-[11.5px] font-medium text-ink-muted">
+        <p className="text-[13px] font-medium text-ink-muted">
           Drafting the appeal letter…
         </p>
-        <span className="text-[10px] text-ink-muted/70">grounded in claim data</span>
+        <span className="text-[12px] text-ink-muted">grounded in claim data</span>
       </div>
       <div className="mt-6 space-y-3">
         <div className="skeleton-shimmer h-3 w-32 rounded" />
@@ -816,12 +783,12 @@ function SidebarRow({
   mono?: boolean;
 }) {
   return (
-    <div className="flex items-center justify-between gap-2 text-[10px]">
-      <span className="text-ink-muted/70">{label}</span>
+    <div className="flex items-center justify-between gap-2 text-[12px]">
+      <span className="text-ink-muted">{label}</span>
       <span
         className={cn(
           "truncate text-right font-medium text-ink",
-          mono && "font-mono text-[9.5px]",
+          mono && "font-mono text-[12px]",
         )}
       >
         {value}
@@ -843,13 +810,13 @@ function ReceiptField({
 }) {
   return (
     <div className="min-w-0">
-      <p className="text-[9px] font-semibold uppercase tracking-[0.08em] text-ink-muted/70">
+      <p className="text-[12px] font-medium text-ink-muted">
         {label}
       </p>
       <p
         className={cn(
-          "mt-0.5 truncate text-[11.5px] font-medium text-ink",
-          mono && "font-mono text-[10.5px]",
+          "mt-0.5 truncate text-[13px] font-medium text-ink",
+          mono && "font-mono text-[12px]",
           valueClassName,
         )}
         title={value}
