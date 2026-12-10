@@ -61,7 +61,7 @@ describeIfDatabase("claims API", () => {
     expect(body.filingDeadline).toBe("2027-02-04");
     expect(body.amountBilled).toBe("280.00");
     expect(body.amountPaid).toBe("0.00");
-    expect(body.payerRulesVerifiedAt).toBe("2026-11-30");
+    expect(body.payerRulesVerifiedAt).toBe("2026-12-10");
     expect(body.filingDeadlineSourceUrl).toMatch(/^https:\/\//);
     expect(body.urgency).toBeDefined();
 

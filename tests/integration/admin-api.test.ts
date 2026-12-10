@@ -56,7 +56,7 @@ describeIfDatabase("admin claims API", () => {
       expect(body.amountBilled).toBe("280.00");
       expect(body.amountPaid).toBe("0.00");
       expect(body.filingDeadlineSourceUrl).toMatch(/^https:\/\//);
-      expect(body.payerRulesVerifiedAt).toBe("2026-11-30");
+      expect(body.payerRulesVerifiedAt).toBe("2026-12-10");
 
       createdId = body.id;
       createdIds.push(body.id);
