@@ -39,9 +39,10 @@ export const INSURANCE_RULES: Record<Insurer, InsuranceRule> = {
       "One of the strictest deadlines nationally — 95 days. Retro-authorization is allowed within the appeal window. File corrected claims as 'new day claims' if within 95 days. Source: TMPPM §6.1.4.",
     filingDeadlineSourceUrl:
       "https://www.tmhp.com/sites/default/files/file-library/resources/provider-manuals/tmppm/pdf-chapters/2024/2024-06-june/1_06_claims_filing.pdf",
+    // TMPPM §6.1.4.4 "Appeal Time Limits" (120 days) is in the same chapter
     appealDeadlineSourceUrl:
-      "https://www.tmhp.com/resources/provider-resources/appeals",
-    lastVerified: "2026-11-30",
+      "https://www.tmhp.com/sites/default/files/file-library/resources/provider-manuals/tmppm/pdf-chapters/2024/2024-06-june/1_06_claims_filing.pdf",
+    lastVerified: "2026-12-10",
   },
 
   TX_MEDICAID_SUPERIOR: {
@@ -56,10 +57,10 @@ export const INSURANCE_RULES: Record<Insurer, InsuranceRule> = {
     payerNote:
       "Prior auth required for MHR/MHTCM services (eff. Mar 2026) and ≥31 behavioral health visits/year (eff. Jan 2026). Appeal deadline is 120 days from adjudication date on EOP. Rejection ≠ timely filing — a rejected claim must be corrected and resubmitted within the original 95 days.",
     filingDeadlineSourceUrl:
-      "https://www.superiorhealthplan.com/providers/claims",
+      "https://www.superiorhealthplan.com/content/dam/centene/Superior/Provider/PDFs/Acute-Care-Hospital-QRG.pdf",
     appealDeadlineSourceUrl:
-      "https://www.superiorhealthplan.com/providers/claims/appeals",
-    lastVerified: "2026-11-30",
+      "https://superiorhealthplan.com/content/dam/centene/Superior/Provider/PDFs/appeals-guidance-training-508.pdf",
+    lastVerified: "2026-12-10",
   },
 
   TX_MEDICAID_MOLINA: {
@@ -73,11 +74,12 @@ export const INSURANCE_RULES: Record<Insurer, InsuranceRule> = {
     portalName: "Molina Provider Portal TX",
     payerNote:
       "Use the Texas Standardized Prior Authorization Request Form for behavioral health services. PA approval rate ~85%. Urgent PA turnaround is 72 hours; standard is 3 business days. Source: molinahealthcare.com/providers/tx/medicaid/forms/PA.aspx",
+    // Molina TX Medicaid/CHIP provider manual: "Timely Claim Filing" and "Claims Appeals/Reconsiderations" sections
     filingDeadlineSourceUrl:
-      "https://www.molinahealthcare.com/providers/tx/medicaid/claims",
+      "https://molinahealthcare.com/-/media/Molina/PublicWebsite/PDF/Providers/tx/Duals/Medicaid_CHIP_MMP-Provider-Manual-2024_R.ashx",
     appealDeadlineSourceUrl:
-      "https://www.molinahealthcare.com/providers/tx/medicaid/claims/appeals",
-    lastVerified: "2026-11-30",
+      "https://molinahealthcare.com/-/media/Molina/PublicWebsite/PDF/Providers/tx/Duals/Medicaid_CHIP_MMP-Provider-Manual-2024_R.ashx",
+    lastVerified: "2026-12-10",
   },
 
   TX_MEDICAID_BCBSTX: {
@@ -91,11 +93,10 @@ export const INSURANCE_RULES: Record<Insurer, InsuranceRule> = {
     portalName: "Availity (BCBSTX Portal)",
     payerNote:
       "Several behavioral health PA codes removed April 2026 — verify current list before assuming auth is needed. STAR/CHIP claims follow the 95-day TX Medicaid rule, not the commercial 365-day window. Source: bcbstx.com/provider-medicaid.",
-    filingDeadlineSourceUrl:
-      "https://www.bcbstx.com/provider-medicaid/claims-and-reimbursement",
-    appealDeadlineSourceUrl:
-      "https://www.bcbstx.com/provider-medicaid/claims-and-reimbursement/appeals",
-    lastVerified: "2026-11-30",
+    // One page covers both the 95-day filing rule and the 120-day appeal rule
+    filingDeadlineSourceUrl: "https://bcbstx.com/provider/medicaid/claims.html",
+    appealDeadlineSourceUrl: "https://bcbstx.com/provider/medicaid/claims.html",
+    lastVerified: "2026-12-10",
   },
 
   MEDICARE: {
@@ -110,11 +111,12 @@ export const INSURANCE_RULES: Record<Insurer, InsuranceRule> = {
     portalName: "Medicare Provider Portal (CMS)",
     payerNote:
       "Longest filing window — 1 full calendar year from date of service (42 CFR §424.44). Redetermination (first appeal) must be filed within 120 days of initial determination. Timely-filing denials themselves cannot be appealed.",
+    // Both links below were already correct
     filingDeadlineSourceUrl:
       "https://www.ecfr.gov/current/title-42/chapter-IV/subchapter-B/part-424/subpart-C/section-424.44",
     appealDeadlineSourceUrl:
       "https://www.cms.gov/medicare/appeals-grievances/fee-for-service",
-    lastVerified: "2026-11-30",
+    lastVerified: "2026-12-10",
   },
 
   BCBSTX_COMMERCIAL: {
@@ -128,9 +130,12 @@ export const INSURANCE_RULES: Record<Insurer, InsuranceRule> = {
     portalName: "Availity (BCBSTX Portal)",
     payerNote:
       "Commercial PPO allows 365 days — much more lenient than the STAR/CHIP plans. All claims and corrected submissions go through Availity. Source: BCBSTX PPO Provider Manual §F(a).",
-    filingDeadlineSourceUrl: "https://www.bcbstx.com/provider/claims",
-    appealDeadlineSourceUrl: "https://www.bcbstx.com/provider/claims/appeals",
-    lastVerified: "2026-11-30",
+    // BCBSTX Blue Choice PPO / BlueHPN Provider Manual, Section F(a)
+    filingDeadlineSourceUrl:
+      "https://eauth.bcbstx.com/docs/provider/tx/standards/manuals/ppo-provider-manual/ppo-sec-f-a-general-info.pdf",
+    appealDeadlineSourceUrl:
+      "https://www.bcbstx.com/provider/claims/claim_rev_process.html",
+    lastVerified: "2026-12-10",
   },
 
   UNITEDHEALTHCARE: {
@@ -145,10 +150,10 @@ export const INSURANCE_RULES: Record<Insurer, InsuranceRule> = {
     payerNote:
       "90-day filing window — one of the shortest among commercial payers. Corrected claims can be submitted within 180 days from the original remittance date. Full reconsideration + appeal must be completed within 12 months of original EOB.",
     filingDeadlineSourceUrl:
-      "https://www.uhcprovider.com/en/claims-payments/claims.html",
+      "https://www.uhcprovider.com/en/claims-payments-billing.html",
     appealDeadlineSourceUrl:
-      "https://www.uhcprovider.com/en/claims-payments/appeals.html",
-    lastVerified: "2026-11-30",
+      "https://www.uhcprovider.com/en/claims-payments-billing/appeals.html",
+    lastVerified: "2026-12-10",
   },
 
   AETNA: {
@@ -162,11 +167,12 @@ export const INSURANCE_RULES: Record<Insurer, InsuranceRule> = {
     portalName: "Aetna Provider Portal",
     payerNote:
       "Filing deadline is set by your individual Aetna contract — often 90 days but verify. Texas state law extends appeal rights up to 4 years for certain disputes. First-level reconsideration: 180 days. Second-level appeal: 60 days from reconsideration decision.",
+    // Aetna's "state exceptions to filing standard" page
     filingDeadlineSourceUrl:
-      "https://www.aetna.com/health-care-professionals/claims-payments/claims.html",
+      "https://www.aetna.com/health-care-professionals/disputes-appeals/provider-appeals.html",
     appealDeadlineSourceUrl:
-      "https://www.aetna.com/health-care-professionals/claims-payments/appeals.html",
-    lastVerified: "2026-11-30",
+      "https://www.aetna.com/health-care-professionals/disputes-appeals/disputes-appeals-overview.html",
+    lastVerified: "2026-12-10",
   },
 
   CIGNA: {
@@ -181,10 +187,10 @@ export const INSURANCE_RULES: Record<Insurer, InsuranceRule> = {
     payerNote:
       "90 days in-network, 180 days out-of-network. Appeals due within 180 calendar days of payment or denial notice. If dispute concerns an adjusted payment, the clock runs from the last payment adjustment date.",
     filingDeadlineSourceUrl:
-      "https://cignaforhcp.cigna.com/public/content/pdf/provider/claims",
+      "https://www.cigna.com/health-care-providers/coverage-and-claims/submit-claims/when-to-file-claims",
     appealDeadlineSourceUrl:
-      "https://cignaforhcp.cigna.com/public/content/pdf/provider/appeals",
-    lastVerified: "2026-11-30",
+      "https://www.cigna.com/health-care-providers/coverage-and-claims/appeals-disputes/how-to-submit",
+    lastVerified: "2026-12-10",
   },
 };
 
