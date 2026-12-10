@@ -193,15 +193,20 @@ A good five-minute tour:
 | Variable | Required | Description |
 |---|---|---|
 | `DATABASE_URL` | Yes | PostgreSQL connection string |
-| `AI_DEFAULT_PROVIDER` | No | `gemini`, `openai`, or `claude`. Defaults to `gemini` |
-| `GOOGLE_AI_API_KEY` | For Gemini | Google AI API key |
+| `AI_PROVIDER_CHAIN` | No | Comma-separated provider order. Defaults to `gemini,openrouter` |
+| `AI_DEFAULT_PROVIDER` | No | Legacy alias for the first provider when `AI_PROVIDER_CHAIN` is unset |
+| `OPENROUTER_API_KEY` | For OpenRouter | OpenRouter API key |
+| `OPENROUTER_MODEL` | No | OpenRouter model ID. Defaults to `openrouter/free` |
+| `GOOGLE_AI_API_KEY` | For Gemini | Google AI Studio API key |
+| `GEMINI_MODEL` | No | Gemini model ID. Defaults to `gemini-3.5-flash-lite` |
 | `OPENAI_API_KEY` | For OpenAI | OpenAI API key |
 | `ANTHROPIC_API_KEY` | For Claude | Anthropic API key |
+| `AI_PROVIDER_TIMEOUT_MS` | No | Per-provider timeout before trying the next one. Defaults to `25000` |
 | `AI_DISABLE_EXTERNAL` | No | `true` or `1` forces the deterministic rule-based fallback |
 | `NEXT_PUBLIC_APP_URL` | No | Public app URL, useful for links and deployment |
 | `NODE_ENV` | No | Standard Node environment |
 
-Without an API key, or with `AI_DISABLE_EXTERNAL=true`, the AI endpoints still work using a deterministic rules engine. This is the recommended setup for local development and CI, so no paid API key is required.
+AI calls are tried in `AI_PROVIDER_CHAIN` order: Gemini first, then OpenRouter, then the deterministic rules engine. Gemini is preferred because the free models selected by OpenRouter's free router can produce noticeably weaker billing analysis. `OPENROUTER_MODEL=openrouter/free` routes across free models, so a live demo does not require paid credits. Without any provider key, or with `AI_DISABLE_EXTERNAL=true`, the AI endpoints still work using the rules engine. This is the recommended setup for CI, so no paid API key is required.
 
 ---
 
@@ -1024,14 +1029,14 @@ Voided duplicate claims are excluded from every dashboard total, including bille
 
 ## AI API
 
-All AI endpoints accept a claim ID and return structured, schema-validated JSON. They check the AI cache first and use the deterministic rules engine when an external provider is unavailable.
+All AI endpoints accept a claim ID and return structured, schema-validated JSON. They check the AI cache first, then try the configured providers in order (Gemini, then OpenRouter by default), and finally use the deterministic rules engine if no external provider returns a valid response.
 
 ### Common request body
 
 | Field | Type | Required | Notes |
 |---|---|---|---|
 | `claimId` | UUID | Yes | Claim to analyze |
-| `provider` | enum | No | `gemini`, `openai`, or `claude`; overrides the default |
+| `provider` | enum | No | `openrouter`, `gemini`, `openai`, or `claude`; pins that provider instead of using the cascade |
 | `refresh` | boolean | No | Bypass the cache and regenerate, defaults to `false` |
 
 ### Common response fields
@@ -1040,7 +1045,7 @@ All AI endpoints accept a claim ID and return structured, schema-validated JSON.
 |---|---|
 | `claimId` | Claim UUID |
 | `cached` | Whether the response came from the cache |
-| `provider` | Requested or default provider |
+| `provider` | Provider that produced the response, or the primary provider when `fallback:rule-based` is returned |
 | `model` | Model that produced the response, or `fallback:rule-based` |
 | `promptVersion` | Version of the prompt used |
 | `generatedAt` | ISO timestamp of generation or last cache update |
@@ -1281,26 +1286,32 @@ AI responses are cached in PostgreSQL per claim and suggestion type.
 
 A cache entry is reused only when all of these match:
 
-- Claim fingerprint
+- Claim fingerprint (including the selected model)
 - Suggestion type
 - Prompt version
-- Provider
-- Model
+- Whether a rule-based fallback is expected
 
-The claim fingerprint is a SHA-256 hash of the claim fields that affect the prompt, plus prompt-specific inputs such as today's date for appeal letters. Changing relevant claim data invalidates the cache automatically.
+The claim fingerprint is a SHA-256 hash of the claim fields that affect the prompt, plus prompt-specific inputs such as today's date for appeal letters. Changing relevant claim data or the configured model invalidates the cache automatically. The actual provider and model are stored with the response for provenance.
 
-`refresh: true` bypasses the existing cache and replaces it with a new result.
+When an external provider is configured, a previous rule-based response is not reused automatically; the next request tries the AI chain again. When no provider is available, the cached rule-based response is returned. `refresh: true` bypasses the existing cache and replaces it with a new result.
 
 ### Fallback mode
+
+AI calls are attempted in this order:
+
+1. Gemini (`GOOGLE_AI_API_KEY`, model `GEMINI_MODEL`)
+2. OpenRouter (`OPENROUTER_API_KEY`, model `OPENROUTER_MODEL`)
+3. The deterministic rules engine
+
+Each provider gets a bounded timeout (`AI_PROVIDER_TIMEOUT_MS`). A provider is skipped when its key is missing, the request fails, the output is not valid JSON, or the response fails schema validation. The next provider is then tried.
 
 The deterministic rules engine is used when:
 
 - No provider API key is configured
 - `AI_DISABLE_EXTERNAL` is enabled
-- The external AI call fails
-- The AI response fails schema validation
+- Every provider in the chain fails or returns invalid output
 
-Fallback responses are schema-valid, labeled with `usedFallback: true`, and return the model name `fallback:rule-based`. AI-generated official links are restricted to the curated payer reference set so that the model cannot invent official-looking URLs.
+Fallback responses are schema-valid, labeled with `usedFallback: true`, and return the model name `fallback:rule-based`. When Gemini fails but OpenRouter succeeds, the response includes a `warning` explaining the cascade, and the model field identifies OpenRouter. AI-generated official links are restricted to the curated payer reference set so that the model cannot invent official-looking URLs.
 
 AI output is decision support only. Billing staff must verify payer policy and clinical documentation before submitting a claim or appeal.
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { zodSchema } from "ai";
 import {
   appealSchema,
   claimListQuerySchema,
@@ -186,6 +187,24 @@ describe("claimListQuerySchema", () => {
 });
 
 describe("AI response schemas", () => {
+  it("generates a JSON schema accepted by strict structured-output providers", () => {
+    const jsonSchema = zodSchema(denialAnalysisSchema).jsonSchema as {
+      properties?: Record<string, unknown>;
+      required?: string[];
+      [key: string]: unknown;
+    };
+
+    // OpenRouter routes to providers (Google, Meta, OpenAI strict mode) that
+    // reject JSON Schema keywords unsupported by their structured outputs.
+    // In particular `not` comes from Zod's .optional().nullable(), and every
+    // property must be listed in `required`.
+    expect(JSON.stringify(jsonSchema)).not.toContain('"not"');
+    expect(JSON.stringify(jsonSchema)).not.toContain('"default"');
+    expect(new Set(jsonSchema.required)).toEqual(
+      new Set(Object.keys(jsonSchema.properties ?? {})),
+    );
+  });
+
   it("validates the deterministic denial analysis", () => {
     const analysis = fallbackDenialAnalysis(makeDeniedClaim());
     const parsed = denialAnalysisSchema.safeParse(analysis);

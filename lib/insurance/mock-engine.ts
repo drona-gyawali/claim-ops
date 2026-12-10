@@ -19,6 +19,22 @@ export interface MockInsuranceResult {
 
 type RandomFn = () => number;
 
+/**
+ * Demo-only override so a screen recording can rely on a predictable payer
+ * response instead of the 50/50 live mix. Ignored in production.
+ *
+ *   DEMO_ERA_OUTCOME=PAID npm run dev
+ *   DEMO_ERA_PAY_RATE=0.8865   (optional, fraction of the billed amount)
+ */
+function forcedOutcome(): "PAID" | "PENDING" | "DENIED" | null {
+  if (process.env.NODE_ENV === "production") return null;
+  const value = process.env.DEMO_ERA_OUTCOME?.trim().toUpperCase();
+  if (value === "PAID" || value === "PENDING" || value === "DENIED") {
+    return value;
+  }
+  return null;
+}
+
 // ─── Denial scenarios per payer ───────────────────────────────────────────────
 // The most common real-world denial reasons per payer. Weights are tuned so
 // demos produce a realistic mix without being uniform.
@@ -248,11 +264,27 @@ export function runMockInsuranceCheck(
   random: RandomFn = Math.random,
 ): MockInsuranceResult {
   const today = todayISO();
-  const roll = random();
+  const forced = forcedOutcome();
+  const roll = forced
+    ? forced === "PAID"
+      ? 0
+      : forced === "PENDING"
+        ? 0.55
+        : 0.9
+    : random();
 
   if (roll < 0.5) {
     // Insurance typically pays 80–95% of the billed amount.
-    const payRate = 0.8 + random() * 0.15;
+    const configuredRate = Number.parseFloat(
+      process.env.DEMO_ERA_PAY_RATE ?? "",
+    );
+    const payRate =
+      forced === "PAID" &&
+      Number.isFinite(configuredRate) &&
+      configuredRate > 0.1 &&
+      configuredRate < 1
+        ? configuredRate
+        : 0.8 + random() * 0.15;
     const amountPaid = (Number.parseFloat(claim.amountBilled) * payRate).toFixed(
       2,
     );

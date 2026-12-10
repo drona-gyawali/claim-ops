@@ -106,7 +106,8 @@ export function AiSuggestion({ claim }: { claim: ClaimDetail }) {
 
             <div className="mt-2.5 flex items-center justify-between gap-3">
               <p className="min-w-0 truncate text-[12px] text-ink-muted">
-                {query.data.cached ? "Cached" : "Fresh"} · {query.data.model}
+                {query.data.cached ? "Cached" : "Fresh"} ·{" "}
+                {query.data.provider} · {query.data.model}
               </p>
               <button
                 type="button"

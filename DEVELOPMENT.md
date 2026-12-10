@@ -27,10 +27,14 @@ data. The seed creates both claims and audit history.
 
 - `DATABASE_URL` defaults to the Docker credentials in `.env.example`.
 - `AI_DISABLE_EXTERNAL=true` forces the deterministic rule-based AI fallback.
-  This is the default for local development and CI, so no API key is required.
-- To use a live model, set the provider key and set
-  `AI_DISABLE_EXTERNAL=false`. `AI_DEFAULT_PROVIDER` accepts `gemini`,
-  `openai`, or `claude`.
+  This is the default for CI, so no API key is required.
+- To use live models, set the provider keys and set
+  `AI_DISABLE_EXTERNAL=false`. Providers are tried in `AI_PROVIDER_CHAIN`
+  order; the default is `gemini,openrouter`. `OPENROUTER_MODEL=openrouter/free`
+  lets you test OpenRouter without paid credits. An explicit `provider` field
+  in an AI request pins that provider instead of using the cascade.
+- Each provider has an `AI_PROVIDER_TIMEOUT_MS` timeout (25 seconds by
+  default) before the next provider in the chain is tried.
 
 ## Checks
 

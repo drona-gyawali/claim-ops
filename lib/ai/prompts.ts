@@ -1,6 +1,7 @@
 import type { Claim } from "@/lib/db/schema";
 import { getInsuranceRule } from "@/lib/insurance/rules";
 import { getOfficialReferences } from "@/lib/insurance/payer-notes";
+import { AI_DISCLAIMER } from "@/lib/validators/ai";
 
 type PromptClaim = Pick<
   Claim,
@@ -99,6 +100,7 @@ Return the structured result with:
 - successChance: HIGH, MEDIUM, or LOW.
 - successReason: one sentence explaining the likelihood.
 - uncertainties: unknowns or facts the billing specialist must verify.
+- disclaimer: use this exact text: "${AI_DISCLAIMER}"
 
 Be specific about the payer's actual deadline and requirements. Do not promise payment.
 `.trim();

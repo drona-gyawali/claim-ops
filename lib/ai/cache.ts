@@ -9,8 +9,12 @@ export interface CacheIdentity {
   suggestionType: AISuggestionType;
   claimFingerprint: string;
   promptVersion: string;
-  provider: AIProvider;
-  modelUsed: string;
+  /**
+   * When an external provider is configured we only reuse AI-generated rows;
+   * a previous rule-based response should not block a later AI attempt. When
+   * no provider is available we reuse the deterministic fallback instead.
+   */
+  expectedFallback: boolean;
 }
 
 export interface CacheReadResult<T> {
@@ -38,8 +42,7 @@ export async function readAISuggestion<S extends z.ZodTypeAny>(
   const identityMatches =
     row.claimFingerprint === identity.claimFingerprint &&
     row.promptVersion === identity.promptVersion &&
-    row.provider === identity.provider &&
-    row.modelUsed === identity.modelUsed;
+    row.usedFallback === identity.expectedFallback;
 
   if (!identityMatches) return null;
 
@@ -57,9 +60,12 @@ export async function readAISuggestion<S extends z.ZodTypeAny>(
   }
 }
 
-export interface CacheWriteInput extends CacheIdentity {
+export interface CacheWriteInput extends Omit<CacheIdentity, "expectedFallback"> {
   content: unknown;
   usedFallback: boolean;
+  /** Actual provider and model are kept for provenance in the UI and API. */
+  provider: AIProvider;
+  modelUsed: string;
 }
 
 export async function writeAISuggestion(input: CacheWriteInput): Promise<void> {
