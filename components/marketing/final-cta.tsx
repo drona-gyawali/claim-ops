@@ -37,7 +37,7 @@ export function FinalCta() {
             <div>
               <p className="inline-flex items-center gap-2 rounded-full border border-canvas/15 bg-canvas/[0.04] px-3 py-1.5 text-[9.5px] font-semibold uppercase tracking-[0.14em] text-canvas/55">
                 <span className="size-1.5 rounded-full bg-gold-300" />
-                Working demo · no login
+                Working demo
               </p>
               <h2 className="mt-6 font-display text-[clamp(2.4rem,5vw,4rem)] font-semibold leading-[0.98] tracking-[-0.045em] text-balance">
                 See what needs

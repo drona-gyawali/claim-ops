@@ -82,11 +82,11 @@ export function Hero() {
               </div>
 
               <div className="mt-8 flex flex-wrap items-center gap-x-3 gap-y-2 text-[10.5px] font-medium text-canvas/60">
-                <span>No login</span>
+                <span>Interactive demo</span>
                 <span aria-hidden className="size-1 rounded-full bg-canvas/20" />
-                <span>Synthetic claims</span>
+                <span>Sample healthcare data</span>
                 <span aria-hidden className="size-1 rounded-full bg-canvas/20" />
-                <span>Payer responses simulated locally</span>
+                <span>Simulated payer workflows</span>
               </div>
             </div>
 
