@@ -40,6 +40,8 @@ const TOUR_ORDER = [
 const CURSOR_MOVE_MS = 500;
 const TOUR_INTERVAL_MS = 2400;
 const FIRST_MOVE_MS = 1600;
+const MAP_VIEW = { x: 12, y: 54, width: 576, height: 500 };
+const MAP_VIEWBOX = `${MAP_VIEW.x} ${MAP_VIEW.y} ${MAP_VIEW.width} ${MAP_VIEW.height}`;
 
 function shortPayer(label: string) {
   return label
@@ -120,7 +122,7 @@ export function TexasMapPanel() {
   const resumeAfterInteraction = () => setInteractionPaused(false);
 
   return (
-    <div className="relative mx-auto w-full max-w-[520px]">
+    <div className="relative mx-auto w-full max-w-[440px]">
       <div className="flex items-center justify-between gap-3">
         <span className="inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-canvas/65">
           
@@ -160,7 +162,7 @@ export function TexasMapPanel() {
           className="absolute inset-x-[8%] top-[12%] h-[68%] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(220,186,118,0.12),transparent_70%)]"
         />
         <svg
-          viewBox="0 0 600 600"
+          viewBox={MAP_VIEWBOX}
           role="img"
           aria-label="Stylized Texas map with illustrative example locations in El Paso, Amarillo, Dallas–Fort Worth, Austin, San Antonio, and Houston. Locations are examples, not customer sites."
           className="relative z-[1] h-auto w-full drop-shadow-[0_18px_48px_rgba(0,0,0,0.18)]"
@@ -201,8 +203,8 @@ export function TexasMapPanel() {
               aria-pressed={isSelected}
               aria-label={`${marker.city}, Texas — example ${INSURANCE_RULES[marker.insurer].label} scenario`}
               style={{
-                left: `${(marker.x / 600) * 100}%`,
-                top: `${(marker.y / 600) * 100}%`,
+                left: `${((marker.x - MAP_VIEW.x) / MAP_VIEW.width) * 100}%`,
+                top: `${((marker.y - MAP_VIEW.y) / MAP_VIEW.height) * 100}%`,
               }}
               className="group absolute z-10 -translate-x-1/2 -translate-y-1/2 rounded-full before:absolute before:-inset-2.5 before:content-[''] focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-200 focus-visible:ring-offset-2 focus-visible:ring-offset-teal-950"
             >
@@ -242,8 +244,8 @@ export function TexasMapPanel() {
             aria-hidden
             className="pointer-events-none absolute z-20"
             style={{
-              left: `${(cursor.x / 600) * 100}%`,
-              top: `${(cursor.y / 600) * 100}%`,
+              left: `${((cursor.x - MAP_VIEW.x) / MAP_VIEW.width) * 100}%`,
+              top: `${((cursor.y - MAP_VIEW.y) / MAP_VIEW.height) * 100}%`,
               transition:
                 "left 650ms cubic-bezier(0.22, 0.61, 0.36, 1), top 650ms cubic-bezier(0.22, 0.61, 0.36, 1)",
             }}
@@ -276,7 +278,7 @@ export function TexasMapPanel() {
         onMouseLeave={resumeAfterInteraction}
         onFocusCapture={pauseForInteraction}
         onBlurCapture={resumeAfterInteraction}
-        className="relative z-10 mx-auto -mt-10 w-full max-w-[430px] rounded-2xl border border-white/60 bg-canvas p-4 text-ink shadow-[0_24px_60px_-24px_rgba(0,0,0,0.5)] sm:-mt-14 sm:p-5"
+        className="relative z-10 mx-auto -mt-4 w-full max-w-[420px] rounded-2xl border border-white/60 bg-canvas p-4 text-ink shadow-[0_24px_60px_-24px_rgba(0,0,0,0.5)]"
       >
         <div className="flex items-center justify-between gap-3">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-gold-50 px-2 py-1 text-[9px] font-bold uppercase tracking-[0.12em] text-gold-800 ring-1 ring-inset ring-gold-200/80">

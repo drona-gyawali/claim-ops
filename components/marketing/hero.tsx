@@ -5,7 +5,7 @@ import { TexasMapPanel } from "@/components/marketing/texas-map-panel";
 export function Hero() {
   return (
     <section className="relative">
-      <div className="mx-auto w-full max-w-[1320px] px-4 pt-4 sm:px-6 sm:pt-5 lg:px-8">
+      <div className="mx-auto w-full max-w-[1320px] px-4 pt-4 sm:px-6 lg:px-8">
         <div className="relative overflow-hidden rounded-[26px] bg-teal-950 text-canvas ring-1 ring-teal-900/80 sm:rounded-[34px]">
           <div
             aria-hidden
@@ -24,7 +24,7 @@ export function Hero() {
             className="pointer-events-none absolute -right-20 -top-20 size-[380px] rounded-full border border-canvas/[0.05]"
           />
 
-          <div className="relative grid gap-12 px-6 pb-14 pt-12 sm:px-10 sm:pb-16 sm:pt-14 lg:grid-cols-[1.06fr_0.94fr] lg:items-center lg:gap-8 lg:px-14 lg:pb-16 lg:pt-16 xl:px-16 xl:pt-20">
+          <div className="relative grid gap-12 px-6 pb-12 pt-10 sm:px-10 sm:pb-12 sm:pt-12 lg:grid-cols-[1.06fr_0.94fr] lg:items-center lg:gap-8 lg:px-14 lg:pb-8 lg:pt-6 xl:px-16 xl:pt-8">
             <div className="max-w-[600px]">
               <p className="inline-flex items-center gap-2 text-[10.5px] font-semibold uppercase tracking-[0.17em] text-canvas/70">
                 <span className="size-1.5 rounded-full bg-gold-300" />
@@ -82,7 +82,7 @@ export function Hero() {
             </div>
           </div>
 
-          <div className="relative border-t border-canvas/[0.08] px-6 py-4 sm:px-10 lg:px-14 xl:px-16">
+          <div className="relative border-t border-canvas/[0.08] px-6 py-2.5 sm:px-10 lg:px-14 xl:px-16">
             <div className="flex flex-col gap-3 text-[10px] font-medium text-canvas/60 sm:flex-row sm:items-center sm:justify-between">
               <p>
                 Built for billing specialists, revenue-cycle leads, and practice
