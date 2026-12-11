@@ -151,3 +151,85 @@ describe("AI provider cascade", () => {
     expect(generateObject).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("JSON repair", () => {
+  beforeEach(() => {
+    stubProviderEnv();
+    vi.mocked(generateObject).mockReset();
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  async function repair(text: string): Promise<string | null> {
+    vi.mocked(generateObject).mockResolvedValueOnce({
+      object: { ok: true },
+    } as never);
+    await callAIObjectWithFallback(
+      "Return JSON",
+      z.object({ ok: z.boolean() }),
+      resolveAIExecutionPlan(),
+    );
+
+    const options = vi.mocked(generateObject).mock.calls.at(-1)?.[0];
+    if (!options) throw new Error("generateObject was not called");
+    const repairFn = options.experimental_repairText;
+    if (!repairFn) throw new Error("repairText was not wired");
+    return repairFn({ text, error: new Error("parse failed") as never });
+  }
+
+  it("extracts an object from a fenced response", async () => {
+    await expect(
+      repair("Here is the result:\n```json\n{\"ok\":true}\n```\nDone."),
+    ).resolves.toBe('{"ok":true}');
+  });
+
+  it("prefers a fenced block when prose before it contains braces", async () => {
+    await expect(
+      repair('Use {field} placeholders:\n```json\n{"ok":true}\n```'),
+    ).resolves.toBe('{"ok":true}');
+  });
+
+  it("repairs a fenced JSON array", async () => {
+    await expect(
+      repair('```json\n[{"ok":true},{"ok":false}]\n```'),
+    ).resolves.toBe('[{"ok":true},{"ok":false}]');
+  });
+
+  it("repairs an array in prose", async () => {
+    await expect(repair("Result: [1,2,3]")).resolves.toBe("[1,2,3]");
+  });
+
+  it("stops at the first balanced object when trailing prose has braces", async () => {
+    await expect(
+      repair('Result: {"ok":true} — see {not json} above'),
+    ).resolves.toBe('{"ok":true}');
+  });
+
+  it("keeps nested objects intact", async () => {
+    await expect(
+      repair('{"ok":true,"meta":{"nested":{"deep":1}}} trailing {'),
+    ).resolves.toBe('{"ok":true,"meta":{"nested":{"deep":1}}}');
+  });
+
+  it("ignores braces inside strings", async () => {
+    await expect(
+      repair('{"ok":true,"note":"closing } and { braces"}'),
+    ).resolves.toBe('{"ok":true,"note":"closing } and { braces"}');
+  });
+
+  it("ignores escaped quotes inside strings", async () => {
+    await expect(
+      repair('{"ok":true,"note":"say \\"}\\""}'),
+    ).resolves.toBe('{"ok":true,"note":"say \\"}\\""}');
+  });
+
+  it("returns null when there is no object", async () => {
+    await expect(repair("no json here")).resolves.toBeNull();
+  });
+
+  it("returns null for an unterminated object", async () => {
+    await expect(repair('{"ok":true')).resolves.toBeNull();
+  });
+});

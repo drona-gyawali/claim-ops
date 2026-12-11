@@ -67,6 +67,7 @@ function cacheIdentity(
   promptVersion: string,
   fingerprint: string,
   plan: AIExecutionPlan,
+  requestedProvider?: AIProvider,
 ) {
   return {
     claimId: claim.id,
@@ -74,6 +75,10 @@ function cacheIdentity(
     claimFingerprint: fingerprint,
     promptVersion,
     expectedFallback: !plan.available,
+    requestedProvider,
+    allowedCandidates: plan.available
+      ? plan.candidates.map(({ provider, model }) => ({ provider, model }))
+      : [{ provider: plan.provider, model: FALLBACK_MODEL_ID }],
   };
 }
 
@@ -201,7 +206,14 @@ async function cachedResult<T>(
   return {
     data,
     cached: true,
-    provider: isAIProvider(row.provider) ? row.provider : plan.provider,
+    // Fresh fallback responses report the current plan's primary provider, so
+    // cached fallback rows must do the same even if the stored row was written
+    // under a different primary provider.
+    provider: row.usedFallback
+      ? plan.provider
+      : isAIProvider(row.provider)
+        ? row.provider
+        : plan.provider,
     model: row.modelUsed,
     promptVersion: row.promptVersion,
     generatedAt: row.updatedAt.toISOString(),
@@ -222,11 +234,9 @@ export async function getDenialAnalysis(
 
   const promptVersion = PROMPT_VERSIONS.DENIAL_ANALYSIS;
   const plan = resolveAIExecutionPlan(options.provider);
-  const expectedModel = plan.available ? plan.model : FALLBACK_MODEL_ID;
   const fingerprint = buildClaimFingerprint(claim, {
     promptVersion,
     kind: "DENIAL_ANALYSIS",
-    model: expectedModel,
   });
   const identity = cacheIdentity(
     claim,
@@ -234,6 +244,7 @@ export async function getDenialAnalysis(
     promptVersion,
     fingerprint,
     plan,
+    options.provider,
   );
 
   if (!options.refresh) {
@@ -244,41 +255,28 @@ export async function getDenialAnalysis(
     if (cached) return cachedResult(cached.row, cached.data, plan);
   }
 
-  let generated: DenialAnalysis | null = null;
-  let attempt: AIProviderAttempt | null = null;
-  let failures: AIProviderFailure[] = [];
+  const outcome = plan.available
+    ? await callAIObjectWithFallback(
+        buildDenialAnalysisPrompt(claim),
+        denialAnalysisSchema,
+        plan,
+        {
+          // The denial analysis is the largest structured response. Free
+          // OpenRouter models in particular can spend a lot of the budget on
+          // reasoning tokens, so give them enough room to finish the JSON.
+          maxTokens: 8000,
+          validate: (raw) => normalizeDenialAnalysis(raw, claim, false),
+        },
+      )
+    : null;
 
-  if (plan.available) {
-    const outcome = await callAIObjectWithFallback(
-      buildDenialAnalysisPrompt(claim),
-      denialAnalysisSchema,
-      plan,
-      {
-        // The denial analysis is the largest structured response. Free
-        // OpenRouter models in particular can spend a lot of the budget on
-        // reasoning tokens, so give them enough room to finish the JSON.
-        maxTokens: 8000,
-        validate: (raw) => normalizeDenialAnalysis(raw, claim, false),
-      },
-    );
-    if (outcome) {
-      generated = outcome.object;
-      attempt = outcome.attempt;
-      failures = outcome.failures;
-    }
-  }
+  const usedFallback = outcome === null;
+  const generated =
+    outcome?.object ??
+    normalizeDenialAnalysis(fallbackDenialAnalysis(claim), claim, true);
 
-  const usedFallback = generated === null;
-  if (!generated) {
-    generated = normalizeDenialAnalysis(
-      fallbackDenialAnalysis(claim),
-      claim,
-      true,
-    );
-  }
-
-  const providerUsed = usedFallback ? plan.provider : attempt!.provider;
-  const modelUsed = usedFallback ? FALLBACK_MODEL_ID : attempt!.model;
+  const providerUsed = outcome?.attempt.provider ?? plan.provider;
+  const modelUsed = outcome?.attempt.model ?? FALLBACK_MODEL_ID;
 
   await writeAISuggestion({
     ...identity,
@@ -296,9 +294,9 @@ export async function getDenialAnalysis(
     promptVersion,
     generatedAt: new Date().toISOString(),
     usedFallback,
-    warning: usedFallback
-      ? fallbackWarning(plan, plan.available, false)
-      : cascadeWarning(attempt!, failures),
+    warning: outcome
+      ? cascadeWarning(outcome.attempt, outcome.failures)
+      : fallbackWarning(plan, plan.available, false),
   };
 }
 
@@ -312,13 +310,11 @@ export async function getAppealLetter(
 
   const promptVersion = PROMPT_VERSIONS.APPEAL_LETTER;
   const plan = resolveAIExecutionPlan(options.provider);
-  const expectedModel = plan.available ? plan.model : FALLBACK_MODEL_ID;
   const today = todayISO();
   const fingerprint = buildClaimFingerprint(claim, {
     promptVersion,
     kind: "APPEAL_LETTER",
     today,
-    model: expectedModel,
   });
   const identity = cacheIdentity(
     claim,
@@ -326,6 +322,7 @@ export async function getAppealLetter(
     promptVersion,
     fingerprint,
     plan,
+    options.provider,
   );
 
   if (!options.refresh) {
@@ -336,33 +333,28 @@ export async function getAppealLetter(
     if (cached) return cachedResult(cached.row, cached.data, plan);
   }
 
-  let generated: AppealLetter | null = null;
-  let attempt: AIProviderAttempt | null = null;
-  let failures: AIProviderFailure[] = [];
-
-  if (plan.available) {
-    const outcome = await callAIObjectWithFallback(
-      buildAppealLetterPrompt(claim, today),
-      appealLetterSchema,
-      plan,
-      {
-        validate: (raw) => {
-          const parsed = appealLetterSchema.safeParse({
-            letter: cleanLetter(raw.letter),
-          });
-          return parsed.success ? parsed.data : null;
+  const outcome = plan.available
+    ? await callAIObjectWithFallback(
+        buildAppealLetterPrompt(claim, today),
+        appealLetterSchema,
+        plan,
+        {
+          validate: (raw) => {
+            const parsed = appealLetterSchema.safeParse({
+              letter: cleanLetter(raw.letter),
+            });
+            return parsed.success ? parsed.data : null;
+          },
         },
-      },
-    );
-    if (outcome) {
-      generated = outcome.object;
-      attempt = outcome.attempt;
-      failures = outcome.failures;
-    }
-  }
+      )
+    : null;
 
-  const usedFallback = generated === null;
-  if (!generated) {
+  const usedFallback = outcome === null;
+
+  let generated: AppealLetter;
+  if (outcome) {
+    generated = outcome.object;
+  } else {
     const letter = fallbackAppealLetter(claim);
     const parsed = appealLetterSchema.safeParse({ letter });
     if (!parsed.success) {
@@ -371,8 +363,8 @@ export async function getAppealLetter(
     generated = parsed.data;
   }
 
-  const providerUsed = usedFallback ? plan.provider : attempt!.provider;
-  const modelUsed = usedFallback ? FALLBACK_MODEL_ID : attempt!.model;
+  const providerUsed = outcome?.attempt.provider ?? plan.provider;
+  const modelUsed = outcome?.attempt.model ?? FALLBACK_MODEL_ID;
 
   await writeAISuggestion({
     ...identity,
@@ -390,9 +382,9 @@ export async function getAppealLetter(
     promptVersion,
     generatedAt: new Date().toISOString(),
     usedFallback,
-    warning: usedFallback
-      ? fallbackWarning(plan, plan.available, false)
-      : cascadeWarning(attempt!, failures),
+    warning: outcome
+      ? cascadeWarning(outcome.attempt, outcome.failures)
+      : fallbackWarning(plan, plan.available, false),
   };
 }
 
@@ -411,11 +403,9 @@ export async function getCodeFix(
 
   const promptVersion = PROMPT_VERSIONS.CODE_FIX;
   const plan = resolveAIExecutionPlan(options.provider);
-  const expectedModel = plan.available ? plan.model : FALLBACK_MODEL_ID;
   const fingerprint = buildClaimFingerprint(claim, {
     promptVersion,
     kind: "CODE_FIX",
-    model: expectedModel,
   });
   const identity = cacheIdentity(
     claim,
@@ -423,6 +413,7 @@ export async function getCodeFix(
     promptVersion,
     fingerprint,
     plan,
+    options.provider,
   );
 
   if (!options.refresh) {
@@ -445,38 +436,27 @@ export async function getCodeFix(
     }
   }
 
-  let generated: CodeFixResponse | null = null;
-  let attempt: AIProviderAttempt | null = null;
-  let failures: AIProviderFailure[] = [];
-
-  if (plan.available) {
-    const outcome = await callAIObjectWithFallback(
-      buildCodeFixPrompt(claim),
-      codeFixResponseSchema,
-      plan,
-      {
-        validate: (raw) => {
-          const parsed = codeFixResponseSchema.safeParse(
-            normalizeCodeFix(raw),
-          );
-          return parsed.success ? parsed.data : null;
+  const outcome = plan.available
+    ? await callAIObjectWithFallback(
+        buildCodeFixPrompt(claim),
+        codeFixResponseSchema,
+        plan,
+        {
+          validate: (raw) => {
+            const parsed = codeFixResponseSchema.safeParse(
+              normalizeCodeFix(raw),
+            );
+            return parsed.success ? parsed.data : null;
+          },
         },
-      },
-    );
-    if (outcome) {
-      generated = outcome.object;
-      attempt = outcome.attempt;
-      failures = outcome.failures;
-    }
-  }
+      )
+    : null;
 
-  const usedFallback = generated === null;
-  if (!generated) {
-    generated = normalizeCodeFix(fallbackCodeFix(claim));
-  }
+  const usedFallback = outcome === null;
+  const generated = outcome?.object ?? normalizeCodeFix(fallbackCodeFix(claim));
 
-  const providerUsed = usedFallback ? plan.provider : attempt!.provider;
-  const modelUsed = usedFallback ? FALLBACK_MODEL_ID : attempt!.model;
+  const providerUsed = outcome?.attempt.provider ?? plan.provider;
+  const modelUsed = outcome?.attempt.model ?? FALLBACK_MODEL_ID;
 
   await writeAISuggestion({
     ...identity,
@@ -501,9 +481,9 @@ export async function getCodeFix(
     promptVersion,
     generatedAt: new Date().toISOString(),
     usedFallback,
-    warning: usedFallback
-      ? fallbackWarning(plan, plan.available, false)
-      : cascadeWarning(attempt!, failures),
+    warning: outcome
+      ? cascadeWarning(outcome.attempt, outcome.failures)
+      : fallbackWarning(plan, plan.available, false),
   };
 }
 

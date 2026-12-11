@@ -236,16 +236,81 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/**
+ * Returns the index of the bracket that closes the JSON value starting at
+ * `start`, or -1 if the value is unterminated or malformed. Braces and
+ * brackets inside strings are ignored, and nesting types are validated, so
+ * trailing prose containing `}`/`]` cannot truncate or extend the payload.
+ */
+function findJsonValueEnd(text: string, start: number): number {
+  const stack: string[] = [];
+  let inString = false;
+  let escaped = false;
+
+  for (let index = start; index < text.length; index += 1) {
+    const char = text[index];
+
+    if (inString) {
+      if (escaped) {
+        escaped = false;
+      } else if (char === "\\") {
+        escaped = true;
+      } else if (char === '"') {
+        inString = false;
+      }
+      continue;
+    }
+
+    if (char === '"') {
+      inString = true;
+    } else if (char === "{" || char === "[") {
+      stack.push(char);
+    } else if (char === "}" || char === "]") {
+      const opening = stack.pop();
+      const expected = char === "}" ? "{" : "[";
+      if (opening !== expected) return -1;
+      if (stack.length === 0) return index;
+    }
+  }
+
+  return -1;
+}
+
+/** Returns the contents of the first markdown code fence, if present. */
+function fencedBlock(text: string): string | null {
+  const match = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  return match ? match[1].trim() : null;
+}
+
 async function repairJsonText({
   text,
 }: {
   text: string;
 }): Promise<string | null> {
-  // Some free/OpenRouter models wrap JSON in prose or code fences.
-  const start = text.indexOf("{");
-  const end = text.lastIndexOf("}");
-  if (start === -1 || end <= start) return null;
-  return text.slice(start, end + 1);
+  // Some free/OpenRouter models wrap JSON in prose or code fences. Prefer the
+  // fenced payload so prose braces before the JSON cannot mislead the scan.
+  const source = fencedBlock(text) ?? text;
+
+  // Return the first balanced value that actually parses as JSON. This skips
+  // prose such as "{field}" or "[see below]" and supports arrays as well as
+  // objects.
+  for (let start = 0; start < source.length; start += 1) {
+    const opening = source[start];
+    if (opening !== "{" && opening !== "[") continue;
+
+    const end = findJsonValueEnd(source, start);
+    if (end === -1) continue;
+
+    const candidate = source.slice(start, end + 1);
+    try {
+      JSON.parse(candidate);
+      return candidate;
+    } catch {
+      // Not JSON; keep scanning for the next balanced value.
+    }
+  }
+
+  return null;
 }
 
 /**
@@ -296,13 +361,11 @@ export async function callAIObjectWithFallback<S extends z.ZodTypeAny>(
         failures,
       };
     } catch (error) {
-      failures.push({
-        provider: attempt.provider,
-        message: errorMessage(error),
-      });
+      const message = errorMessage(error);
+      failures.push({ provider: attempt.provider, message });
       console.warn(
         `${PROVIDER_LABELS[attempt.provider]} AI call failed; trying the next provider.`,
-        error,
+        message,
       );
     }
   }
@@ -330,13 +393,11 @@ export async function callAIWithFallback(
 
       return { text, plan, attempt, failures };
     } catch (error) {
-      failures.push({
-        provider: attempt.provider,
-        message: errorMessage(error),
-      });
+      const message = errorMessage(error);
+      failures.push({ provider: attempt.provider, message });
       console.warn(
         `${PROVIDER_LABELS[attempt.provider]} AI call failed; trying the next provider.`,
-        error,
+        message,
       );
     }
   }

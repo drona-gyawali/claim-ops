@@ -1286,12 +1286,13 @@ AI responses are cached in PostgreSQL per claim and suggestion type.
 
 A cache entry is reused only when all of these match:
 
-- Claim fingerprint (including the selected model)
+- Claim fingerprint (claim fields plus prompt-specific inputs)
 - Suggestion type
 - Prompt version
 - Whether a rule-based fallback is expected
+- The provider/model pair that actually generated the row is compatible with the current plan (a pinned provider must match exactly; otherwise the stored pair must be one the current provider chain could produce)
 
-The claim fingerprint is a SHA-256 hash of the claim fields that affect the prompt, plus prompt-specific inputs such as today's date for appeal letters. Changing relevant claim data or the configured model invalidates the cache automatically. The actual provider and model are stored with the response for provenance.
+The claim fingerprint is a SHA-256 hash of the claim fields that affect the prompt, plus prompt-specific inputs such as today's date for appeal letters. Changing relevant claim data invalidates the cache automatically. Changing the configured providers or models also invalidates it: the cache stores the model that actually generated each response, so a row from a model that is no longer in the active chain (for example, a stale cascade result) is regenerated rather than served. The actual provider and model are stored with the response for provenance.
 
 When an external provider is configured, a previous rule-based response is not reused automatically; the next request tries the AI chain again. When no provider is available, the cached rule-based response is returned. `refresh: true` bypasses the existing cache and replaces it with a new result.
 
