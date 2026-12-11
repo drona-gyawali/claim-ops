@@ -8,7 +8,7 @@ import {
   LifeBuoy,
   Settings2,
 } from "lucide-react";
-import { BrandLockup } from "@/components/brand/logo";
+import { BrandWordmark } from "@/components/brand/logo";
 import { cn } from "@/lib/utils";
 
 interface SidebarProps {
@@ -27,9 +27,9 @@ export function Sidebar({ attention, onHelp }: SidebarProps) {
       <div className="flex h-[76px] items-center px-5">
         <Link
           href="/"
-          className="rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-500/40"
+          className="group rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-500/40"
         >
-          <BrandLockup />
+          <BrandWordmark />
         </Link>
       </div>
 
@@ -39,10 +39,10 @@ export function Sidebar({ attention, onHelp }: SidebarProps) {
         </p>
         <nav className="space-y-1">
           <NavItem
-            href="/"
+            href="/dashboard"
             icon={ClipboardList}
             label="Claims"
-            active={pathname === "/"}
+            active={pathname === "/dashboard"}
             badge={totalAttention > 0 ? totalAttention : undefined}
           />
           <NavItem
@@ -63,7 +63,7 @@ export function Sidebar({ attention, onHelp }: SidebarProps) {
 
         <div className="mt-7">
           <Link
-            href="/?urgency=RED"
+            href="/dashboard?urgency=RED"
             className="group block rounded-2xl border border-line bg-canvas/70 p-4 transition-all hover:border-gold-300 hover:bg-gold-50/40 hover:shadow-card"
           >
             <div className="flex items-center justify-between gap-2">

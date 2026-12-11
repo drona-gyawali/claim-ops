@@ -16,8 +16,9 @@ npm run db:seed
 npm run dev
 ```
 
-The API is available at `http://localhost:3000`. Open `/` for a short endpoint
-index.
+The API is available at `http://localhost:3000`. Open `/` for the product
+homepage, `/dashboard` for the claims dashboard, and `/docs` for product and
+developer documentation.
 
 `npm run db:seed` loads 30 synthetic claims across Texas Medicaid MCOs,
 Medicare, and commercial payers. Re-run it with `-- --reset` to replace the

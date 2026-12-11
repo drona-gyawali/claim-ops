@@ -207,7 +207,7 @@ export function ManualUpdateForm() {
                   <span className="font-semibold">Update saved.</span> The
                   claim timeline now includes this manual change.{" "}
                   <Link
-                    href={`/?claim=${claim.id}`}
+                    href={`/dashboard?claim=${claim.id}`}
                     className="font-semibold text-sage-700 underline underline-offset-2"
                   >
                     Open claim file
@@ -489,7 +489,7 @@ export function ManualUpdateForm() {
                   size="sm"
                   className="mt-3 w-full"
                 >
-                  <Link href={`/?claim=${claim.id}`}>
+                  <Link href={`/dashboard?claim=${claim.id}`}>
                     <ArrowRight />
                     Open claim file
                   </Link>

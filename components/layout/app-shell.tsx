@@ -58,7 +58,7 @@ export function AppShell({ page, children }: AppShellProps) {
   }, []);
 
   const showNotifications =
-    pathname === "/" &&
+    pathname === "/dashboard" &&
     page === "dashboard" &&
     mounted &&
     !dismissed &&
@@ -87,19 +87,19 @@ export function AppShell({ page, children }: AppShellProps) {
   };
 
   const openClaim = (id: string) => {
-    if (pathname === "/") {
+    if (pathname === "/dashboard") {
       const params = new URLSearchParams(window.location.search);
       params.set("claim", id);
-      router.push(`/?${params.toString()}`, { scroll: false });
+      router.push(`/dashboard?${params.toString()}`, { scroll: false });
     } else {
-      router.push(`/?claim=${id}`);
+      router.push(`/dashboard?claim=${id}`);
     }
   };
 
   const viewAll = (urgency: Urgency) => {
     const params = new URLSearchParams();
     params.set("urgency", urgency);
-    router.push(`/?${params.toString()}`);
+    router.push(`/dashboard?${params.toString()}`);
   };
 
   const title = page === "dashboard" ? "Claims" : "Admin";

@@ -42,31 +42,38 @@ export function LogoMark({ className, size = "md" }: LogoMarkProps) {
   );
 }
 
-export function BrandLockup({
+/**
+ * Typographic brand lockup shared by the public site and the dashboard.
+ * The product uses the wordmark on its own — no icon or badge.
+ */
+export function BrandWordmark({
   className,
-  compact = false,
+  tone = "ink",
 }: {
   className?: string;
-  compact?: boolean;
+  tone?: "ink" | "light";
 }) {
   return (
-    <div className={cn("flex items-center gap-2.5", className)}>
-      <LogoMark size={compact ? "sm" : "md"} />
-      <div className="min-w-0">
-        <div className="flex items-baseline gap-1.5 font-display">
-          <span className="text-[19px] font-semibold leading-none tracking-[-0.02em] text-ink">
-            Athon
-          </span>
-          <span className="text-[16px] font-medium leading-none tracking-[-0.01em] text-ink-muted">
-            Billing
-          </span>
-        </div>
-        {!compact && (
-          <p className="mt-1 text-[9px] font-semibold uppercase tracking-[0.16em] text-ink-muted/70">
-            Revenue workspace
-          </p>
+    <span className={cn("inline-flex items-baseline gap-2.5", className)}>
+      <span
+        className={cn(
+          "font-display text-[27px] font-semibold leading-none tracking-[-0.045em]",
+          tone === "light" ? "text-canvas" : "text-ink",
         )}
-      </div>
-    </div>
+      >
+        Athon
+        <span className="text-gold-500 transition-colors group-hover:text-gold-400">
+          .
+        </span>
+      </span>
+      <span
+        className={cn(
+          "pb-[2px] text-[9px] font-bold uppercase tracking-[0.26em]",
+          tone === "light" ? "text-canvas/45" : "text-ink-muted/65",
+        )}
+      >
+        Billing
+      </span>
+    </span>
   );
 }

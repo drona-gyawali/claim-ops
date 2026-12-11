@@ -71,9 +71,11 @@ Athon Billing is a revenue-cycle workspace for small behavioral health billing t
 
 | Route | Surface | What it does |
 |---|---|---|
-| `/` | Claims dashboard | KPI cards, searchable/filterable claim queue sorted by deadline, inline ERA check, PDF report download |
-| `/?claim=<uuid>` | Claim detail sheet | Deadline strip, next best action, denial analysis, code fix, appeal packet, payment reconciliation, payer intelligence, audit timeline |
+| `/` | Product homepage | Hero, workflow previews, demo videos, payer scenarios, and resource links |
+| `/dashboard` | Claims dashboard | KPI cards, searchable/filterable claim queue sorted by deadline, inline ERA check, PDF report download |
+| `/dashboard?claim=<uuid>` | Claim detail sheet | Deadline strip, next best action, denial analysis, code fix, appeal packet, payment reconciliation, payer intelligence, audit timeline |
 | `/admin` | Admin console | Queue/manual update, create claim, and payer status check tabs |
+| `/docs` | Documentation | Product overview, architecture, workflow, and developer reference |
 
 ### Claims dashboard
 
@@ -154,8 +156,10 @@ npm run dev
 
 Open:
 
-- `http://localhost:3000` — claims dashboard
+- `http://localhost:3000` — product homepage
+- `http://localhost:3000/dashboard` — claims dashboard
 - `http://localhost:3000/admin` — admin console
+- `http://localhost:3000/docs` — product and developer documentation
 
 If you already have PostgreSQL running, set `DATABASE_URL` in `.env.local` and
 skip `docker compose up -d`.
@@ -178,7 +182,7 @@ skip `docker compose up -d`.
 
 A good five-minute tour:
 
-1. Open `/` and look at the KPI cards. **At risk** is not simply billed minus paid; it includes only recoverable money once a payment has been classified.
+1. Open `/dashboard` and look at the KPI cards. **At risk** is not simply billed minus paid; it includes only recoverable money once a payment has been classified.
 2. Filter urgency to **RED** and sort by deadline to see the work queue.
 3. Open a Pending claim. The next action is **Check status**. Run the simulated ERA 835 check.
 4. If the response is **Paid**, open the claim and review **Payment reconciliation**. The contractual adjustment from the mock 835 is shown separately from recoverable amounts.
@@ -1401,5 +1405,5 @@ The GitHub Actions workflow creates a PostgreSQL 16 service, applies migrations,
 - Payment reconciliation is conservative by design: unknown contract rates are treated as contractual adjustments rather than recoverable revenue.
 - Contractual adjustments and patient responsibility are excluded from at-risk totals.
 - The PDF endpoint includes AI analysis only when the claim has denial information.
-- The dashboard at `/` is the primary work surface; `/admin` contains claim creation, manual updates, and the status-check simulator.
-- The app root is the claims dashboard, not an endpoint index. Use this README or the route table above for the API surface.
+- The homepage at `/` is the product front door; `/dashboard` is the primary work surface, and `/admin` contains claim creation, manual updates, and the status-check simulator.
+- The app serves both the product UI and the API. Use this README or the route table above for the API surface.

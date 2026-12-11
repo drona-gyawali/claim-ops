@@ -194,7 +194,7 @@ export function CreateClaimForm() {
 
         <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
           <Button asChild size="sm">
-            <Link href={`/?claim=${created.id}`}>
+            <Link href={`/dashboard?claim=${created.id}`}>
               Open claim file
               <ArrowRight />
             </Link>
