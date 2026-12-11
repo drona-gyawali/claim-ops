@@ -45,7 +45,12 @@ export type Insurer = (typeof INSURER_VALUES)[number];
 export const URGENCY_VALUES = ["RED", "YELLOW", "GREEN", "EXPIRED"] as const;
 export type Urgency = (typeof URGENCY_VALUES)[number];
 
-export const AI_PROVIDER_VALUES = ["gemini", "openai", "claude"] as const;
+export const AI_PROVIDER_VALUES = [
+  "openrouter",
+  "gemini",
+  "openai",
+  "claude",
+] as const;
 export type AIProvider = (typeof AI_PROVIDER_VALUES)[number];
 
 export const AI_SUGGESTION_TYPES = [

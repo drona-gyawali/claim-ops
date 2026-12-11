@@ -45,13 +45,16 @@ function promptRelevantClaim(claim: Claim) {
 /**
  * Fingerprint of all claim inputs that affect a prompt plus any extra inputs
  * (today's date for appeal letters, etc.). A changed claim invalidates cache.
+ * Provider/model selection is deliberately excluded: the cache entry stores the
+ * model that actually generated it, and reads compare that against the models
+ * the current execution plan could use (see CacheIdentity.allowedCandidates).
  */
 export function buildClaimFingerprint(
   claim: Claim,
   extra: Record<string, unknown> = {},
 ): string {
   const payload = stableValue({
-    schemaVersion: 1,
+    schemaVersion: 2,
     claim: promptRelevantClaim(claim),
     extra,
   });

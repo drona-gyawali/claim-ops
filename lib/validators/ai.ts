@@ -10,22 +10,29 @@ const httpsUrl = z
 
 const shortText = z.string().trim().min(1).max(300);
 
+export const AI_DISCLAIMER =
+  "AI-assisted guidance only. Verify payer rules and clinical documentation before submitting or appealing a claim.";
+
+// NOTE: Use .nullable() instead of .optional().nullable() for fields that are
+// sent to structured-output providers. Combining .optional() with .nullable()
+// makes Zod emit a JSON Schema `not` keyword for the undefined branch, which
+// OpenRouter-provided models (Google, Meta, ...) reject with a 400 error.
 export const officialLinkSchema = z.object({
   label: shortText,
   url: httpsUrl,
-  lastVerified: z.string().max(10).optional().nullable(),
+  lastVerified: z.string().max(10).nullable(),
 });
 
 export const evidenceItemSchema = z.object({
   label: shortText,
   value: z.string().trim().max(1000),
-  source: z.string().trim().max(300).optional().nullable(),
+  source: z.string().trim().max(300).nullable(),
 });
 
 export const recommendedActionSchema = z.object({
   action: shortText,
-  details: z.string().trim().max(1000).optional().nullable(),
-  requiresHumanReview: z.boolean().default(true),
+  details: z.string().trim().max(1000).nullable(),
+  requiresHumanReview: z.boolean(),
 });
 
 /**
@@ -43,13 +50,7 @@ export const denialAnalysisSchema = z.object({
   successChance: z.enum(["HIGH", "MEDIUM", "LOW"]),
   successReason: z.string().trim().min(5).max(500),
   uncertainties: z.array(z.string().trim().max(500)).max(20),
-  disclaimer: z
-    .string()
-    .trim()
-    .max(1000)
-    .default(
-      "AI-assisted guidance only. Verify payer rules and clinical documentation before submitting or appealing a claim.",
-    ),
+  disclaimer: z.string().trim().max(1000),
 });
 
 export const appealLetterSchema = z.object({

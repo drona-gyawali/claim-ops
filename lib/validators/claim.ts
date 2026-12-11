@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  AI_PROVIDER_VALUES,
   CLAIM_STATUS_VALUES,
   DENIAL_TYPE_VALUES,
   INSURER_VALUES,
@@ -113,7 +114,7 @@ export const claimIdSchema = z.string().uuid("Invalid claim id");
 
 export const aiSuggestionRequestSchema = z.object({
   claimId: z.string().uuid("claimId must be a UUID"),
-  provider: z.enum(["gemini", "openai", "claude"]).optional(),
+  provider: z.enum(AI_PROVIDER_VALUES).optional(),
   refresh: z.boolean().optional().default(false),
 });
 
