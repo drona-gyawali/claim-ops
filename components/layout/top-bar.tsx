@@ -81,7 +81,7 @@ export function TopBar({
 
         {isAdmin ? (
           <Button asChild variant="secondary" size="sm">
-            <Link href="/">
+            <Link href="/dashboard">
               <ArrowLeft />
               Dashboard
             </Link>

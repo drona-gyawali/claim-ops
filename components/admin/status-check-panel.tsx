@@ -141,7 +141,7 @@ export function StatusCheckPanel() {
               claim={claim}
               started={started}
               onStart={() => setStarted(true)}
-              onOpenClaim={() => router.push(`/?claim=${claim.id}`)}
+              onOpenClaim={() => router.push(`/dashboard?claim=${claim.id}`)}
             />
 
             <div className="mt-3 flex justify-end">
@@ -151,7 +151,7 @@ export function StatusCheckPanel() {
                 size="xs"
                 className="text-ink-muted"
               >
-                <a href={`/?claim=${claim.id}`}>
+                <a href={`/dashboard?claim=${claim.id}`}>
                   Open full claim file
                   <ArrowUpRight />
                 </a>

@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import "@fontsource-variable/manrope";
 import "@fontsource-variable/fraunces";
+import "@fontsource-variable/fraunces/wght-italic.css";
 import "./globals.css";
 import { Providers } from "./providers";
 
 export const metadata: Metadata = {
-  title: "Athon Billing — Claims Dashboard",
+  title: "Athon Billing — Make every claim count",
   description:
-    "AI-assisted behavioral health claims, deadline intelligence, and payer appeal workflow for Texas providers.",
+    "Claims operations and payment reconciliation for Texas community behavioral health organizations. Manage claims, understand denials, prepare appeals, and reconcile payments in one workspace.",
 };
 
 export default function RootLayout({

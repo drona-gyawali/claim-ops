@@ -74,7 +74,7 @@ export function DashboardScreen() {
       const params = new URLSearchParams(paramsString);
       mutate(params);
       const query = params.toString();
-      const url = query ? `/?${query}` : "/";
+      const url = query ? `/dashboard?${query}` : "/dashboard";
       if (mode === "push") router.push(url, { scroll: false });
       else router.replace(url, { scroll: false });
     },
