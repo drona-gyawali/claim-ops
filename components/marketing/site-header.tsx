@@ -11,7 +11,7 @@ const NAV_LINKS = [
   { label: "Product", href: "/#product" },
   { label: "Solutions", href: "/#solutions" },
   { label: "Resources", href: "/#resources" },
-  { label: "Contact", href: "/#contact" },
+  { label: "Sandbox", href: "/#contact" },
 ] as const;
 
 export function SiteHeader() {
