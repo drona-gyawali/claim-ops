@@ -69,8 +69,7 @@ export function DemoSection() {
             </h2>
           </div>
           <p className="max-w-sm text-[13.5px] leading-6 text-ink-muted lg:pb-1.5">
-            Three short recordings from the working demo. Click to play — nothing
-            autoplays on the page.
+            Three short recordings from the working demo.
           </p>
         </div>
 

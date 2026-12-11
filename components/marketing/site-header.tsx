@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Menu, X } from "lucide-react";
+import { ArrowUpRight, Loader2, Menu, X } from "lucide-react";
 import { Wordmark } from "@/components/marketing/wordmark";
+import { PendingLinkContent } from "@/components/marketing/pending-link-content";
 import { cn } from "@/lib/utils";
 
 const NAV_LINKS = [
@@ -56,9 +57,29 @@ export function SiteHeader() {
             href="/dashboard"
             className="group inline-flex h-10 items-center gap-2 rounded-full bg-teal-900 px-4 text-[12px] font-semibold text-canvas shadow-sm shadow-teal-950/15 transition-all hover:bg-teal-800 hover:shadow-md sm:px-5 sm:text-[12.5px]"
           >
-            <span className="sm:hidden">Dashboard</span>
-            <span className="hidden sm:inline">Open demo dashboard</span>
-            <ArrowUpRight className="size-3.5 text-gold-300 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+            <PendingLinkContent
+              pending={
+                <>
+                  <Loader2
+                    aria-hidden
+                    className="size-3.5 animate-spin text-gold-300"
+                  />
+                  <span aria-hidden className="sm:hidden">
+                    Opening
+                  </span>
+                  <span aria-hidden className="hidden sm:inline">
+                    Opening dashboard…
+                  </span>
+                  <span role="status" className="sr-only">
+                    Opening the demo dashboard
+                  </span>
+                </>
+              }
+            >
+              <span className="sm:hidden">Dashboard</span>
+              <span className="hidden sm:inline">Open demo dashboard</span>
+              <ArrowUpRight className="size-3.5 text-gold-300 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+            </PendingLinkContent>
           </Link>
 
           <button

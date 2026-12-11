@@ -272,7 +272,7 @@ export function TexasMapPanel() {
         )}
       </div>
 
-      <div
+      {/* <div
         aria-live={autoPlaying && !interactionPaused ? "off" : "polite"}
         onMouseEnter={pauseForInteraction}
         onMouseLeave={resumeAfterInteraction}
@@ -324,7 +324,7 @@ export function TexasMapPanel() {
             <ArrowUpRight className="size-3 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
           </Link>
         </div>
-      </div>
+      </div> */}
     </div>
   );
 }

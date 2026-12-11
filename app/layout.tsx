@@ -6,7 +6,7 @@ import "./globals.css";
 import { Providers } from "./providers";
 
 export const metadata: Metadata = {
-  title: "Athon Billing — Make every claim count",
+  title: "Athon Billing : Make every claim count",
   description:
     "Claims operations and payment reconciliation for Texas community behavioral health organizations. Manage claims, understand denials, prepare appeals, and reconcile payments in one workspace.",
 };

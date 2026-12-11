@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { ArrowRight, Play } from "lucide-react";
+import { ArrowRight, Loader2, Play } from "lucide-react";
 import { TexasMapPanel } from "@/components/marketing/texas-map-panel";
+import { PendingLinkContent } from "@/components/marketing/pending-link-content";
 
 export function Hero() {
   return (
@@ -54,8 +55,20 @@ export function Hero() {
                   href="/dashboard"
                   className="group inline-flex h-12 items-center justify-center gap-2.5 rounded-full bg-gold-300 px-6 text-[13.5px] font-semibold text-teal-950 shadow-[0_14px_30px_-14px_rgba(220,186,118,0.55)] transition-all hover:bg-gold-200 hover:shadow-[0_18px_36px_-14px_rgba(220,186,118,0.6)]"
                 >
-                  Open demo dashboard
-                  <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+                  <PendingLinkContent
+                    pending={
+                      <>
+                        <Loader2 aria-hidden className="size-4 animate-spin" />
+                        <span aria-hidden>Opening dashboard…</span>
+                        <span role="status" className="sr-only">
+                          Opening the demo dashboard
+                        </span>
+                      </>
+                    }
+                  >
+                    Open demo dashboard
+                    <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+                  </PendingLinkContent>
                 </Link>
                 <Link
                   href="#demos"
