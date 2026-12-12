@@ -33,7 +33,7 @@ export const INSURANCE_RULES: Record<Insurer, InsuranceRule> = {
     appealDeadlineDays: 120,
     requiresPriorAuth: true,
     retroAuthAllowed: true,
-    portalUrl: "https://www.tmhp.com/portal",
+    portalUrl: "https://www.tmhp.com/",
     portalName: "TMHP Provider Portal",
     payerNote:
       "One of the strictest deadlines nationally — 95 days. Retro-authorization is allowed within the appeal window. File corrected claims as 'new day claims' if within 95 days. Source: TMPPM §6.1.4.",
