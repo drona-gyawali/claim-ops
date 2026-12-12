@@ -18,7 +18,6 @@ function stubProviderEnv(overrides: Record<string, string> = {}): void {
   vi.stubEnv("OPENROUTER_API_KEY", "test-openrouter-key");
   vi.stubEnv("GOOGLE_AI_API_KEY", "test-gemini-key");
   vi.stubEnv("GROQ_AI_API_KEY", "test-groq-key");
-  vi.stubEnv("GROQ_API_KEY", "");
   vi.stubEnv("OPENAI_API_KEY", "");
   vi.stubEnv("ANTHROPIC_API_KEY", "");
   vi.stubEnv("OPENROUTER_MODEL", "openrouter/free");
@@ -62,17 +61,6 @@ describe("AI provider cascade", () => {
     expect(plan.candidates.map((candidate) => candidate.provider)).toEqual([
       "gemini",
       "openrouter",
-    ]);
-  });
-
-  it("accepts GROQ_API_KEY as an alias", () => {
-    stubProviderEnv({ GROQ_AI_API_KEY: "", GROQ_API_KEY: "test-groq-alias" });
-
-    const plan = resolveAIExecutionPlan("groq");
-
-    expect(plan.available).toBe(true);
-    expect(plan.candidates).toEqual([
-      { provider: "groq", model: "groq-test" },
     ]);
   });
 
@@ -122,7 +110,6 @@ describe("AI provider cascade", () => {
       OPENROUTER_API_KEY: "",
       GOOGLE_AI_API_KEY: "",
       GROQ_AI_API_KEY: "",
-      GROQ_API_KEY: "",
     });
 
     const plan = resolveAIExecutionPlan();

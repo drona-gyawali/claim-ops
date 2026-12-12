@@ -239,13 +239,13 @@ A good five-minute tour:
 | Variable | Required | Description |
 |---|---|---|
 | `DATABASE_URL` | Yes | PostgreSQL connection string |
-| `AI_PROVIDER_CHAIN` | No | Comma-separated provider order. Defaults to `gemini,groq,openrouter` |
+| `AI_PROVIDER_CHAIN` | No | Comma-separated provider order of your choice. Defaults to `gemini,groq,openrouter` |
 | `AI_DEFAULT_PROVIDER` | No | Legacy alias for the first provider when `AI_PROVIDER_CHAIN` is unset |
 | `OPENROUTER_API_KEY` | For OpenRouter | OpenRouter API key |
 | `OPENROUTER_MODEL` | No | OpenRouter model ID. Defaults to `openrouter/free` |
 | `GOOGLE_AI_API_KEY` | For Gemini | Google AI Studio API key |
 | `GEMINI_MODEL` | No | Gemini model ID. Defaults to `gemini-3.5-flash-lite` |
-| `GROQ_AI_API_KEY` | For Groq | Groq API key. `GROQ_API_KEY` is also accepted |
+| `GROQ_AI_API_KEY` | For Groq | Groq API key |
 | `GROQ_MODEL` | No | Groq model ID. Defaults to `openai/gpt-oss-120b` |
 | `OPENAI_API_KEY` | For OpenAI | OpenAI API key |
 | `ANTHROPIC_API_KEY` | For Claude | Anthropic API key |
@@ -254,7 +254,7 @@ A good five-minute tour:
 | `NEXT_PUBLIC_APP_URL` | No | Public app URL, useful for links and deployment |
 | `NODE_ENV` | No | Standard Node environment |
 
-AI calls are tried in `AI_PROVIDER_CHAIN` order: Gemini first, then Groq, then OpenRouter, and finally the deterministic rules engine. Gemini is preferred because the free models selected by OpenRouter's free router can produce noticeably weaker billing analysis. Groq's fast inference endpoint is the next fallback, and `OPENROUTER_MODEL=openrouter/free` routes across free models, so a live demo does not require paid credits. Without any provider key, or with `AI_DISABLE_EXTERNAL=true`, the AI endpoints still work using the rules engine. This is the recommended setup for CI, so no paid API key is required.
+AI calls are tried in the `AI_PROVIDER_CHAIN` order you configure (the default is Gemini, then Groq, then OpenRouter), and finally the deterministic rules engine. Gemini is preferred by default because the free models selected by OpenRouter's free router can produce noticeably weaker billing analysis. Groq's fast inference endpoint is the next fallback, and `OPENROUTER_MODEL=openrouter/free` routes across free models, so a live demo does not require paid credits. Without any provider key, or with `AI_DISABLE_EXTERNAL=true`, the AI endpoints still work using the rules engine. This is the recommended setup for CI, so no paid API key is required.
 
 ---
 
@@ -1077,7 +1077,7 @@ Voided duplicate claims are excluded from every dashboard total, including bille
 
 ## AI API
 
-All AI endpoints accept a claim ID and return structured, schema-validated JSON. They check the AI cache first, then try the configured providers in order (Gemini, then Groq, then OpenRouter by default), and finally use the deterministic rules engine if no external provider returns a valid response.
+All AI endpoints accept a claim ID and return structured, schema-validated JSON. They check the AI cache first, then try the providers in your configured `AI_PROVIDER_CHAIN` order, and finally use the deterministic rules engine if no external provider returns a valid response.
 
 ### Common request body
 
@@ -1346,10 +1346,10 @@ When an external provider is configured, a previous rule-based response is not r
 
 ### Fallback mode
 
-AI calls are attempted in this order:
+With the default `AI_PROVIDER_CHAIN`, AI calls are attempted in this order:
 
 1. Gemini (`GOOGLE_AI_API_KEY`, model `GEMINI_MODEL`)
-2. Groq (`GROQ_AI_API_KEY` or `GROQ_API_KEY`, model `GROQ_MODEL`)
+2. Groq (`GROQ_AI_API_KEY`, model `GROQ_MODEL`)
 3. OpenRouter (`OPENROUTER_API_KEY`, model `OPENROUTER_MODEL`)
 4. The deterministic rules engine
 

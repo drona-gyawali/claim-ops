@@ -271,7 +271,7 @@ export default function DocsPage() {
                   <ArchCard
                     icon={Sparkles}
                     title="AI provider chain"
-                    body="Gemini first, then Groq, then OpenRouter, then a deterministic rules engine. Responses are schema-validated and cached by claim fingerprint."
+                    body="Providers are tried in the order you configure with AI_PROVIDER_CHAIN, then a deterministic rules engine. Responses are schema-validated and cached by claim fingerprint."
                   />
                   <ArchCard
                     icon={LockKeyhole}
@@ -475,7 +475,7 @@ npm run dev`}
                     <tbody className="divide-y divide-line/70">
                       {[
                         ["DATABASE_URL", "PostgreSQL connection string"],
-                        ["AI_PROVIDER_CHAIN", "Provider order; defaults to gemini,groq,openrouter"],
+                        ["AI_PROVIDER_CHAIN", "Comma-separated provider order you choose"],
                         ["AI_DISABLE_EXTERNAL", "Forces the deterministic rules fallback"],
                         ["NEXT_PUBLIC_APP_URL", "Public URL for links and deployment"],
                       ].map(([name, purpose]) => (

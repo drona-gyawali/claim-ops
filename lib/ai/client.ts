@@ -90,13 +90,7 @@ function apiKeyFor(provider: AIProvider): string | undefined {
     case "gemini":
       return process.env.GOOGLE_AI_API_KEY?.trim() || undefined;
     case "groq":
-      // GROQ_AI_API_KEY matches this project's *_AI_API_KEY convention;
-      // GROQ_API_KEY is accepted for parity with the AI SDK's default name.
-      return (
-        process.env.GROQ_AI_API_KEY?.trim() ||
-        process.env.GROQ_API_KEY?.trim() ||
-        undefined
-      );
+      return process.env.GROQ_AI_API_KEY?.trim() || undefined;
     case "openai":
       return process.env.OPENAI_API_KEY?.trim() || undefined;
     case "claude":

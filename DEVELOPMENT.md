@@ -49,7 +49,7 @@ data. The seed creates both claims and audit history.
 - To use live models, set the provider keys and set
   `AI_DISABLE_EXTERNAL=false`. Providers are tried in `AI_PROVIDER_CHAIN`
   order; the default is `gemini,groq,openrouter`. Set `GROQ_AI_API_KEY`
-  (or `GROQ_API_KEY`) for the Groq fallback, and
+  for the Groq fallback, and
   `OPENROUTER_MODEL=openrouter/free` to test OpenRouter without paid credits.
   An explicit `provider` field in an AI request pins that provider instead of
   using the cascade.
