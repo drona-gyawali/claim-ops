@@ -35,7 +35,8 @@ Environment:
   APP_PORT                Host port for the app (default 3000)
   NEXT_PUBLIC_APP_URL     Public URL used in the UI (default http://localhost:$APP_PORT)
   SEED_RESET=1            Reset existing claims when using -dev
-  OPENROUTER_API_KEY etc. Read from .env and .env.local when present
+  GOOGLE_AI_API_KEY, GROQ_AI_API_KEY, OPENROUTER_API_KEY, etc.
+                          Read from .env and .env.local when present
 
 PostgreSQL is internal to the Compose network. To expose it on localhost:
   docker compose -f docker-compose.yml -f docker-compose.db-port.yml up -d postgres

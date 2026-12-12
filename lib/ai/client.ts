@@ -1,4 +1,5 @@
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
+import { createGroq } from "@ai-sdk/groq";
 import { createOpenAI } from "@ai-sdk/openai";
 import { createAnthropic } from "@ai-sdk/anthropic";
 import { generateObject, generateText } from "ai";
@@ -8,7 +9,8 @@ import { AI_PROVIDER_VALUES, type AIProvider } from "@/lib/domain";
 const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
 // Gemini first: the OpenRouter free router can pick small free models whose
 // billing analysis is noticeably weaker and less reliable than Gemini Flash.
-const DEFAULT_PROVIDER_CHAIN: AIProvider[] = ["gemini", "openrouter"];
+// Groq's fast inference endpoint is tried before the OpenRouter free router.
+const DEFAULT_PROVIDER_CHAIN: AIProvider[] = ["gemini", "groq", "openrouter"];
 
 /**
  * Default model IDs. They can be overridden per provider with the environment
@@ -17,6 +19,7 @@ const DEFAULT_PROVIDER_CHAIN: AIProvider[] = ["gemini", "openrouter"];
 export const PROVIDER_MODEL_IDS: Record<AIProvider, string> = {
   openrouter: "openrouter/free",
   gemini: "gemini-3.5-flash-lite",
+  groq: "openai/gpt-oss-120b",
   openai: "gpt-4o-mini",
   claude: "claude-sonnet-4-6",
 };
@@ -24,6 +27,7 @@ export const PROVIDER_MODEL_IDS: Record<AIProvider, string> = {
 const MODEL_ENV_VARS: Record<AIProvider, string> = {
   openrouter: "OPENROUTER_MODEL",
   gemini: "GEMINI_MODEL",
+  groq: "GROQ_MODEL",
   openai: "OPENAI_MODEL",
   claude: "ANTHROPIC_MODEL",
 };
@@ -31,6 +35,7 @@ const MODEL_ENV_VARS: Record<AIProvider, string> = {
 export const PROVIDER_LABELS: Record<AIProvider, string> = {
   openrouter: "OpenRouter",
   gemini: "Gemini",
+  groq: "Groq",
   openai: "OpenAI",
   claude: "Claude",
 };
@@ -84,6 +89,8 @@ function apiKeyFor(provider: AIProvider): string | undefined {
       return process.env.OPENROUTER_API_KEY?.trim() || undefined;
     case "gemini":
       return process.env.GOOGLE_AI_API_KEY?.trim() || undefined;
+    case "groq":
+      return process.env.GROQ_AI_API_KEY?.trim() || undefined;
     case "openai":
       return process.env.OPENAI_API_KEY?.trim() || undefined;
     case "claude":
@@ -122,8 +129,8 @@ function parseProviderChain(raw: string | undefined): AIProvider[] {
 
 /**
  * Returns the ordered provider list. An explicit provider request is honored
- * exactly; otherwise AI_PROVIDER_CHAIN is used (Gemini -> OpenRouter by
- * default). AI_DEFAULT_PROVIDER is a legacy alias for the first provider.
+ * exactly; otherwise AI_PROVIDER_CHAIN is used (Gemini -> Groq -> OpenRouter
+ * by default). AI_DEFAULT_PROVIDER is a legacy alias for the first provider.
  */
 export function providerChain(requestedProvider?: AIProvider): AIProvider[] {
   if (requestedProvider) return [requestedProvider];
@@ -216,6 +223,8 @@ function getModel({ provider, model }: AIProviderAttempt) {
       }).chat(model, { structuredOutputs: true });
     case "gemini":
       return createGoogleGenerativeAI({ apiKey })(model);
+    case "groq":
+      return createGroq({ apiKey })(model);
     case "openai":
       return createOpenAI({ apiKey })(model);
     case "claude":

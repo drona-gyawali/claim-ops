@@ -48,9 +48,11 @@ data. The seed creates both claims and audit history.
   This is the default for CI, so no API key is required.
 - To use live models, set the provider keys and set
   `AI_DISABLE_EXTERNAL=false`. Providers are tried in `AI_PROVIDER_CHAIN`
-  order; the default is `gemini,openrouter`. `OPENROUTER_MODEL=openrouter/free`
-  lets you test OpenRouter without paid credits. An explicit `provider` field
-  in an AI request pins that provider instead of using the cascade.
+  order; the default is `gemini,groq,openrouter`. Set `GROQ_AI_API_KEY`
+  for the Groq fallback, and
+  `OPENROUTER_MODEL=openrouter/free` to test OpenRouter without paid credits.
+  An explicit `provider` field in an AI request pins that provider instead of
+  using the cascade.
 - Each provider has an `AI_PROVIDER_TIMEOUT_MS` timeout (25 seconds by
   default) before the next provider in the chain is tried.
 
