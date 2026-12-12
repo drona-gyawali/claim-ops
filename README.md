@@ -14,6 +14,11 @@ Athon Billing gives a billing team one place to answer four questions:
 > **Demo application.** Payer responses, appeal receipts, and payment traces are simulated locally. No live payer, clearinghouse, or bank is contacted. The app uses synthetic data and has no authentication. Do not use it with real PHI.
 
 ---
+# Architecture
+
+<img width="2770" height="1220" alt="image" src="https://github.com/user-attachments/assets/6740f6f3-e6b2-4132-91e2-ca578c503070" />
+
+---
 
 ## Contents
 
