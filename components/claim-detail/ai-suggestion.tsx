@@ -40,7 +40,13 @@ const CHANCE_STYLES = {
   },
 } as const;
 
-export function AiSuggestion({ claim }: { claim: ClaimDetail }) {
+export function AiSuggestion({
+  claim,
+  embedded,
+}: {
+  claim: ClaimDetail;
+  embedded?: boolean;
+}) {
   const { query, refresh } = useAiSuggestion(claim);
   const [openStep, setOpenStep] = useState<number | null>(0);
 
@@ -53,16 +59,23 @@ export function AiSuggestion({ claim }: { claim: ClaimDetail }) {
 
   return (
     <div className="space-y-5">
-      <section aria-labelledby="denial-reason-title">
-        <div className="flex items-center justify-between gap-3">
-          <h3
-            id="denial-reason-title"
-            className="text-[14px] font-medium text-ink"
-          >
-            Why it was denied
-          </h3>
-          <span className="text-[12px] text-ink-muted">{provenanceLabel}</span>
-        </div>
+      <section
+        aria-labelledby={embedded ? undefined : "denial-reason-title"}
+        aria-label={embedded ? "Denial analysis" : undefined}
+      >
+        {!embedded && (
+          <div className="flex items-center justify-between gap-3">
+            <h3
+              id="denial-reason-title"
+              className="text-[14px] font-medium text-ink"
+            >
+              Why it was denied
+            </h3>
+            <span className="text-[12px] text-ink-muted">
+              {provenanceLabel}
+            </span>
+          </div>
+        )}
 
         {query.isLoading ? (
           <div className="mt-2">

@@ -598,7 +598,7 @@ export function ClaimDetailSheet({
                   }
                   flush
                 >
-                  <AiSuggestion claim={claim} />
+                  <AiSuggestion claim={claim} embedded />
                 </CollapseSection>
               )}
 
