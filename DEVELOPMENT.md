@@ -7,10 +7,27 @@
 
 ## Setup
 
+### Docker (one command)
+
+```bash
+./run.sh app          # production build + PostgreSQL + migrations
+./run.sh -dev app     # hot-reload dev server + seeded demo data
+./run.sh logs         # follow container logs
+./run.sh close        # stop containers, keep database volume
+./run.sh delete       # delete containers and all volumes
+```
+
+Docker always uses the bundled PostgreSQL container. AI keys from `.env` or
+`.env.local` are passed through; without keys the deterministic fallback is
+used. See the README for ports and `SEED_RESET=1`.
+
+### Local Node.js
+
 ```bash
 npm install
 cp .env.example .env.local
-docker compose up -d
+# If you don't already have PostgreSQL 16 on localhost:5432:
+docker compose -f docker-compose.yml -f docker-compose.db-port.yml up -d postgres
 npm run db:migrate
 npm run db:seed
 npm run dev

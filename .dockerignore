@@ -1,0 +1,24 @@
+# Dependencies and build output
+node_modules
+.next
+out
+coverage
+*.tsbuildinfo
+
+# Local tooling and VCS
+.git
+.gitignore
+.github
+.DS_Store
+docs
+diagram
+
+# Secrets — never bake local env files into an image
+.env
+.env.*
+!.env.example
+
+# Docker files are not needed inside the image
+Dockerfile
+docker-compose*.yml
+.dockerignore

@@ -1,22 +1,148 @@
+name: athon-billing
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+# Shared application settings. DATABASE_URL always points at the bundled
+# PostgreSQL service, even if the host has a different DATABASE_URL exported.
+x-app-env: &app-env
+  DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-password}@postgres:5432/athon_billing
+  NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+  AI_PROVIDER_CHAIN: ${AI_PROVIDER_CHAIN:-gemini,openrouter}
+  AI_DEFAULT_PROVIDER: ${AI_DEFAULT_PROVIDER:-gemini}
+  GOOGLE_AI_API_KEY: ${GOOGLE_AI_API_KEY:-}
+  GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+  OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+  OPENROUTER_MODEL: ${OPENROUTER_MODEL:-openrouter/free}
+  OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  AI_PROVIDER_TIMEOUT_MS: ${AI_PROVIDER_TIMEOUT_MS:-25000}
+  AI_DISABLE_EXTERNAL: ${AI_DISABLE_EXTERNAL:-false}
+
+# Shared image for the one-off migration/seed jobs and the dev server.
+x-tools: &tools
+  image: athon-billing-tools:local
+  environment:
+    <<: *app-env
+  restart: "no"
+  logging: *default-logging
+
 services:
   postgres:
-    image: postgres:16
-    container_name: athon-postgres
+    image: postgres:16-alpine
     restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: password
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
       POSTGRES_DB: athon_billing
-    ports:
-      - "5432:5432"
+    # The database is only reachable inside the Compose network. To expose it
+    # on the host, add: docker compose -f docker-compose.yml -f docker-compose.db-port.yml up -d postgres
+    expose:
+      - "5432"
     volumes:
       - athon_pgdata:/var/lib/postgresql/data
       - ./docker/init-test-db.sql:/docker-entrypoint-initdb.d/10-init-test-db.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d athon_billing"]
       interval: 5s
       timeout: 5s
-      retries: 10
+      retries: 20
+      start_period: 5s
+    logging: *default-logging
+
+  # Applies Drizzle migrations. `./run.sh app` runs this before starting the app.
+  migrate:
+    <<: *tools
+    build:
+      context: .
+      target: tools
+    command: ["npm", "run", "db:migrate"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Seeds the 30-claim demo dataset. Only used by `./run.sh -dev app`.
+  seed:
+    <<: *tools
+    profiles: ["tools"]
+    environment:
+      <<: *app-env
+      SEED_RESET: ${SEED_RESET:-0}
+    command: ["npm", "run", "db:seed"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  # Production build served by the Next.js standalone server.
+  app:
+    image: athon-billing-app:local
+    build:
+      context: .
+      target: runner
+      args:
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+    restart: unless-stopped
+    environment:
+      <<: *app-env
+      NODE_ENV: production
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:3000/ || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    stop_grace_period: 20s
+    logging: *default-logging
+
+  # Hot-reloading development server with the repository bind-mounted.
+  app-dev:
+    <<: *tools
+    profiles: ["dev"]
+    build:
+      context: .
+      target: tools
+    environment:
+      <<: *app-env
+      NODE_ENV: development
+      WATCHPACK_POLLING: "true"
+      CHOKIDAR_USEPOLLING: "true"
+    command:
+      - sh
+      - -c
+      - npm install --no-audit --no-fund --package-lock=false && npm run dev -- -H 0.0.0.0 -p 3000
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    volumes:
+      - .:/app
+      - athon_node_modules:/app/node_modules
+      - athon_next_cache:/app/.next
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:3000/ || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 180s
+    stop_grace_period: 20s
+    logging: *default-logging
 
 volumes:
   athon_pgdata:
+  athon_node_modules:
+  athon_next_cache:
