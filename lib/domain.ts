@@ -48,6 +48,7 @@ export type Urgency = (typeof URGENCY_VALUES)[number];
 export const AI_PROVIDER_VALUES = [
   "openrouter",
   "gemini",
+  "groq",
   "openai",
   "claude",
 ] as const;

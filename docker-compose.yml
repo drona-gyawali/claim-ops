@@ -11,10 +11,13 @@ x-logging: &default-logging
 x-app-env: &app-env
   DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-password}@postgres:5432/athon_billing
   NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
-  AI_PROVIDER_CHAIN: ${AI_PROVIDER_CHAIN:-gemini,openrouter}
+  AI_PROVIDER_CHAIN: ${AI_PROVIDER_CHAIN:-gemini,groq,openrouter}
   AI_DEFAULT_PROVIDER: ${AI_DEFAULT_PROVIDER:-gemini}
   GOOGLE_AI_API_KEY: ${GOOGLE_AI_API_KEY:-}
   GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+  GROQ_AI_API_KEY: ${GROQ_AI_API_KEY:-}
+  GROQ_API_KEY: ${GROQ_API_KEY:-}
+  GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-120b}
   OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
   OPENROUTER_MODEL: ${OPENROUTER_MODEL:-openrouter/free}
   OPENAI_API_KEY: ${OPENAI_API_KEY:-}

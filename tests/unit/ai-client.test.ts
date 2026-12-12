@@ -17,10 +17,13 @@ function stubProviderEnv(overrides: Record<string, string> = {}): void {
   vi.stubEnv("AI_DEFAULT_PROVIDER", "");
   vi.stubEnv("OPENROUTER_API_KEY", "test-openrouter-key");
   vi.stubEnv("GOOGLE_AI_API_KEY", "test-gemini-key");
+  vi.stubEnv("GROQ_AI_API_KEY", "test-groq-key");
+  vi.stubEnv("GROQ_API_KEY", "");
   vi.stubEnv("OPENAI_API_KEY", "");
   vi.stubEnv("ANTHROPIC_API_KEY", "");
   vi.stubEnv("OPENROUTER_MODEL", "openrouter/free");
   vi.stubEnv("GEMINI_MODEL", "gemini-test");
+  vi.stubEnv("GROQ_MODEL", "groq-test");
   for (const [key, value] of Object.entries(overrides)) {
     vi.stubEnv(key, value);
   }
@@ -36,7 +39,7 @@ describe("AI provider cascade", () => {
     vi.unstubAllEnvs();
   });
 
-  it("defaults to Gemini first and OpenRouter second", () => {
+  it("defaults to Gemini, then Groq, then OpenRouter", () => {
     const plan = resolveAIExecutionPlan();
 
     expect(plan.available).toBe(true);
@@ -44,12 +47,13 @@ describe("AI provider cascade", () => {
     expect(plan.model).toBe("gemini-test");
     expect(plan.candidates).toEqual([
       { provider: "gemini", model: "gemini-test" },
+      { provider: "groq", model: "groq-test" },
       { provider: "openrouter", model: "openrouter/free" },
     ]);
   });
 
   it("skips a provider without an API key", () => {
-    stubProviderEnv({ OPENROUTER_API_KEY: "" });
+    stubProviderEnv({ GROQ_AI_API_KEY: "" });
 
     const plan = resolveAIExecutionPlan();
 
@@ -57,6 +61,18 @@ describe("AI provider cascade", () => {
     expect(plan.provider).toBe("gemini");
     expect(plan.candidates.map((candidate) => candidate.provider)).toEqual([
       "gemini",
+      "openrouter",
+    ]);
+  });
+
+  it("accepts GROQ_API_KEY as an alias", () => {
+    stubProviderEnv({ GROQ_AI_API_KEY: "", GROQ_API_KEY: "test-groq-alias" });
+
+    const plan = resolveAIExecutionPlan("groq");
+
+    expect(plan.available).toBe(true);
+    expect(plan.candidates).toEqual([
+      { provider: "groq", model: "groq-test" },
     ]);
   });
 
@@ -69,12 +85,23 @@ describe("AI provider cascade", () => {
     ]);
   });
 
+  it("honors an explicit Groq override without cascading", () => {
+    const plan = resolveAIExecutionPlan("groq");
+
+    expect(plan.provider).toBe("groq");
+    expect(plan.model).toBe("groq-test");
+    expect(plan.candidates).toEqual([
+      { provider: "groq", model: "groq-test" },
+    ]);
+  });
+
   it("honors a configured provider order", () => {
-    stubProviderEnv({ AI_PROVIDER_CHAIN: "gemini, openrouter" });
+    stubProviderEnv({ AI_PROVIDER_CHAIN: "groq, gemini, openrouter" });
 
     const plan = resolveAIExecutionPlan();
 
     expect(plan.candidates.map((candidate) => candidate.provider)).toEqual([
+      "groq",
       "gemini",
       "openrouter",
     ]);
@@ -91,15 +118,20 @@ describe("AI provider cascade", () => {
   });
 
   it("reports when no provider key is configured", () => {
-    stubProviderEnv({ OPENROUTER_API_KEY: "", GOOGLE_AI_API_KEY: "" });
+    stubProviderEnv({
+      OPENROUTER_API_KEY: "",
+      GOOGLE_AI_API_KEY: "",
+      GROQ_AI_API_KEY: "",
+      GROQ_API_KEY: "",
+    });
 
     const plan = resolveAIExecutionPlan();
 
     expect(plan.available).toBe(false);
-    expect(plan.unavailableReason).toMatch(/Gemini or OpenRouter/);
+    expect(plan.unavailableReason).toMatch(/Gemini or Groq or OpenRouter/);
   });
 
-  it("falls back to the next provider when the first call fails", async () => {
+  it("falls back to Groq when the first call fails", async () => {
     const plan = resolveAIExecutionPlan();
     vi.mocked(generateObject)
       .mockRejectedValueOnce(new Error("Gemini unavailable"))
@@ -112,9 +144,30 @@ describe("AI provider cascade", () => {
     );
 
     expect(generateObject).toHaveBeenCalledTimes(2);
-    expect(result?.attempt.provider).toBe("openrouter");
+    expect(result?.attempt.provider).toBe("groq");
     expect(result?.failures).toEqual([
       { provider: "gemini", message: "Gemini unavailable" },
+    ]);
+  });
+
+  it("falls back through Groq to OpenRouter when needed", async () => {
+    const plan = resolveAIExecutionPlan();
+    vi.mocked(generateObject)
+      .mockRejectedValueOnce(new Error("Gemini unavailable"))
+      .mockRejectedValueOnce(new Error("Groq unavailable"))
+      .mockResolvedValueOnce({ object: { ok: true } } as never);
+
+    const result = await callAIObjectWithFallback(
+      "Return JSON",
+      z.object({ ok: z.boolean() }),
+      plan,
+    );
+
+    expect(generateObject).toHaveBeenCalledTimes(3);
+    expect(result?.attempt.provider).toBe("openrouter");
+    expect(result?.failures.map((failure) => failure.provider)).toEqual([
+      "gemini",
+      "groq",
     ]);
   });
 
@@ -132,7 +185,7 @@ describe("AI provider cascade", () => {
     );
 
     expect(generateObject).toHaveBeenCalledTimes(2);
-    expect(result?.attempt.provider).toBe("openrouter");
+    expect(result?.attempt.provider).toBe("groq");
     expect(result?.object).toEqual({ ok: true });
     expect(result?.failures[0]).toMatchObject({ provider: "gemini" });
   });
@@ -148,7 +201,7 @@ describe("AI provider cascade", () => {
     );
 
     expect(result).toBeNull();
-    expect(generateObject).toHaveBeenCalledTimes(2);
+    expect(generateObject).toHaveBeenCalledTimes(3);
   });
 });
 
