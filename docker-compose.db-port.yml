@@ -1,0 +1,12 @@
+# Optional override that publishes PostgreSQL on the host.
+#
+# Use this only for local tooling (psql, a GUI, or running integration tests on
+# the host). The app containers do not need it.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.db-port.yml up -d postgres
+#   POSTGRES_PORT=5433 docker compose -f docker-compose.yml -f docker-compose.db-port.yml up -d postgres
+
+services:
+  postgres:
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"

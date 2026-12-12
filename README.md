@@ -140,15 +140,57 @@ is no separate GET.
 
 ### Prerequisites
 
-- Node.js 20+
-- PostgreSQL 16, or Docker
+- Docker Desktop (recommended), or Node.js 20+ with PostgreSQL 16
 
-### Run locally
+### Run with Docker (one command)
+
+Everything — PostgreSQL, migrations, the build, and the app — runs in
+containers:
+
+```bash
+./run.sh app
+```
+
+| Command | What it does |
+|---|---|
+| `./run.sh app` | Builds and starts the **production** app with PostgreSQL and applies migrations. The database is not seeded. |
+| `./run.sh -dev app` | Starts the hot-reload **development** server against the containerized database and seeds the 30-claim demo data. |
+| `./run.sh logs` | Follows logs from all containers. Pass a service to narrow it: `./run.sh logs app`. |
+| `./run.sh close` | Stops and removes all containers. The database and seeded data are kept. |
+| `./run.sh delete` | Deletes all containers **and volumes**, including the database. Add `-y` for non-interactive use. |
+
+The app is available at `http://localhost:3000`, `/dashboard` for the claims
+dashboard, and `/admin` and `/docs` as before. The Docker stack uses its own
+PostgreSQL container; `DATABASE_URL` from `.env.local` (for example a hosted
+Neon database) is ignored. AI keys are read from `.env` / `.env.local` when
+present, and the deterministic fallback is used when no key is configured.
+
+Useful overrides:
+
+```bash
+APP_PORT=4000 ./run.sh app
+SEED_RESET=1 ./run.sh -dev app   # replace existing demo claims
+```
+
+PostgreSQL is private to the Compose network. To connect from the host or run
+host-side integration tests, publish it with the optional override:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.db-port.yml up -d postgres
+# or pick a free port: POSTGRES_PORT=5433 docker compose -f docker-compose.yml -f docker-compose.db-port.yml up -d postgres
+```
+
+`./run.sh -dev app` seeds only when the database has no claims, so restarts
+keep any work you have added. The Postgres volume survives `./run.sh close`;
+use `./run.sh delete` for a completely clean slate.
+
+### Run locally with Node.js
 
 ```bash
 npm install
 cp .env.example .env.local
-docker compose up -d
+# If you don't already have PostgreSQL 16 on localhost:5432:
+docker compose -f docker-compose.yml -f docker-compose.db-port.yml up -d postgres
 npm run db:migrate
 npm run db:seed
 npm run dev
@@ -162,7 +204,7 @@ Open:
 - `http://localhost:3000/docs` — product and developer documentation
 
 If you already have PostgreSQL running, set `DATABASE_URL` in `.env.local` and
-skip `docker compose up -d`.
+skip the optional database container command above.
 
 ### Database setup
 
