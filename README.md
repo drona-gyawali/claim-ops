@@ -16,7 +16,7 @@ Athon Billing gives a billing team one place to answer four questions:
 ---
 # Architecture
 
-<img width="2770" height="1220" alt="image" src="https://github.com/user-attachments/assets/6740f6f3-e6b2-4132-91e2-ca578c503070" />
+![Architecture](diagram/architecture.png)
 
 ---
 
