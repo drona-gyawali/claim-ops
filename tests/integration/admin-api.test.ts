@@ -21,6 +21,7 @@ describeIfDatabase("admin claims API", () => {
 
   const validClaim = {
     patientName: `${search} Maria Rodriguez`,
+    memberId: "TX-ADMIN-123456",
     serviceDate: "2026-11-01",
     serviceType: "Individual Therapy 60 min",
     cptCode: "90837",
@@ -55,6 +56,7 @@ describeIfDatabase("admin claims API", () => {
       expect(body.filingDeadline).toBe("2027-02-04");
       expect(body.amountBilled).toBe("280.00");
       expect(body.amountPaid).toBe("0.00");
+      expect(body.memberId).toBe("TX-ADMIN-123456");
       expect(body.filingDeadlineSourceUrl).toMatch(/^https:\/\//);
       expect(body.payerRulesVerifiedAt).toBe("2026-12-10");
 

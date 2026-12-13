@@ -72,6 +72,14 @@ export async function POST(request: NextRequest, context: RouteContext) {
       };
 
       const changeNotes: string[] = [];
+      if (data.updatedMemberId !== undefined) {
+        updates.memberId = data.updatedMemberId || null;
+        changeNotes.push(
+          data.updatedMemberId
+            ? `Member ID set to ${data.updatedMemberId}`
+            : "Member ID cleared",
+        );
+      }
       if (data.updatedCptModifier !== undefined) {
         updates.cptModifier = data.updatedCptModifier || null;
         changeNotes.push(

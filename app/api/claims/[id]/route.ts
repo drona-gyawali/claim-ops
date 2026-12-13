@@ -92,6 +92,14 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       if (data.amountPaid !== undefined) {
         updates.amountPaid = toMoneyString(data.amountPaid);
       }
+      if (data.memberId !== undefined) {
+        updates.memberId = data.memberId;
+        notes.push(
+          data.memberId
+            ? `Member ID set to ${data.memberId}.`
+            : "Member ID cleared.",
+        );
+      }
       if (data.denialReason !== undefined) {
         updates.denialReason = data.denialReason;
       }

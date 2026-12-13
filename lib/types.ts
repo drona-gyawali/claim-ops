@@ -23,6 +23,7 @@ export interface Deadline {
 export interface Claim {
   id: string;
   patientName: string;
+  memberId: string | null;
   serviceDate: string;
   serviceType: string;
   cptCode: string;
@@ -181,6 +182,7 @@ export interface AppealSubmitResponse extends Claim {
 
 export interface CreateClaimPayload {
   patientName: string;
+  memberId?: string | null;
   serviceDate: string;
   serviceType: string;
   cptCode: string;
@@ -196,6 +198,7 @@ export interface CreateClaimPayload {
 export interface ManualUpdatePayload {
   status?: ClaimStatus;
   amountPaid?: number;
+  memberId?: string | null;
   denialReason?: string;
   denialCode?: string;
   denialDate?: string;

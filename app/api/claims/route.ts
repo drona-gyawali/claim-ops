@@ -96,6 +96,7 @@ export async function POST(request: NextRequest) {
         .insert(claims)
         .values({
           patientName: data.patientName,
+          memberId: data.memberId || null,
           serviceDate: data.serviceDate,
           serviceType: data.serviceType,
           cptCode: data.cptCode,

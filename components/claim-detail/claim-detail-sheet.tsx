@@ -1017,6 +1017,12 @@ function ClaimDetails({ claim }: { claim: ClaimDetail }) {
         <DetailItem label="Place of service" value={place} />
         <DetailItem label="Provider" value={claim.providerName} />
         <DetailItem
+          label="Member ID"
+          value={claim.memberId ?? "Not on file"}
+          mono={Boolean(claim.memberId)}
+          className="col-span-2"
+        />
+        <DetailItem
           label="Diagnosis"
           value={claim.diagnosisLabel}
           className="col-span-2"

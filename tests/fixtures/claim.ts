@@ -13,6 +13,7 @@ export function makeClaim(overrides: Partial<Claim> = {}): Claim {
   return {
     id: "11111111-1111-4111-8111-111111111111",
     patientName: "Maria Rodriguez",
+    memberId: "MEM-000001",
     serviceDate,
     serviceType: "Individual Therapy 60 min",
     cptCode: "90837",

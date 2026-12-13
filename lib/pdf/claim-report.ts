@@ -325,6 +325,7 @@ export async function buildClaimReportPdf(
 
   writer.sectionHeading("Claim Summary");
   writer.keyValue("Patient", claim.patientName);
+  writer.keyValue("Member ID", claim.memberId ?? "Not on file");
   writer.keyValue("Provider", claim.providerName);
   writer.keyValue("Insurer", `${claim.insurerLabel} (${claim.insurer})`);
   writer.keyValue("Service date", claim.serviceDate);

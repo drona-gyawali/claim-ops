@@ -48,7 +48,7 @@ const ENDPOINTS = [
   ["GET · POST", "/api/claims", "List, search, filter, and create claims"],
   ["GET · PATCH · DELETE", "/api/claims/:id", "Claim detail, updates, and deletion"],
   ["PATCH", "/api/claims/:id/reconciliation", "Save a paid-claim classification"],
-  ["POST", "/api/claims/:id/fix", "Apply a coding correction"],
+  ["POST", "/api/claims/:id/fix", "Apply a correction"],
   ["POST", "/api/claims/:id/appeal", "Record an appeal submission"],
   ["POST", "/api/claims/:id/duplicate", "Void a duplicate denial"],
   ["GET", "/api/claims/:id/pdf", "Download a claim report"],
@@ -350,7 +350,7 @@ export default function DocsPage() {
                     <tbody className="divide-y divide-line/70 text-[10.5px]">
                       {[
                         ["Pending", "Filing deadline from date of service"],
-                        ["Denied", "Appeal, plus correction for coding errors"],
+                        ["Denied", "Appeal, plus correction for coding errors and missing information"],
                         ["Corrected", "Correction, falling back to filing"],
                         ["Appeal in progress", "Appeal, falling back to filing"],
                         ["Paid · appeal denied · void", "No active clock"],

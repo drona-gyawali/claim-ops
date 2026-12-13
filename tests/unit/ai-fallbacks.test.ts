@@ -63,6 +63,18 @@ describe("fallbackCodeFix", () => {
     expect(fix.confidence).toBe("LOW");
   });
 
+  it("points missing-information denials at the correction workflow", () => {
+    const fix = fallbackCodeFix(
+      makeDeniedClaim({
+        denialType: "MISSING_INFO",
+        denialCode: "CO-16",
+        denialReason: "Missing member ID on claim",
+      }),
+    );
+    expect(fix.isCodeFix).toBe(false);
+    expect(fix.fixDescription).toMatch(/correction workflow/i);
+  });
+
   it("does not invent a fix when no rule matches", () => {
     const claim = makeDeniedClaim({
       serviceType: "Office Visit Moderate Complexity",

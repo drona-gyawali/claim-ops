@@ -30,6 +30,7 @@ describeIfDatabase("claims API", () => {
   function claimPayload(name: string) {
     return {
       patientName: `${search} ${name}`,
+      memberId: `MEM-${runId}`,
       serviceDate: "2026-11-01",
       serviceType: "Individual Therapy 60 min",
       cptCode: "90837",
@@ -61,6 +62,7 @@ describeIfDatabase("claims API", () => {
     expect(body.filingDeadline).toBe("2027-02-04");
     expect(body.amountBilled).toBe("280.00");
     expect(body.amountPaid).toBe("0.00");
+    expect(body.memberId).toBe(`MEM-${runId}`);
     expect(body.payerRulesVerifiedAt).toBe("2026-12-10");
     expect(body.filingDeadlineSourceUrl).toMatch(/^https:\/\//);
     expect(body.urgency).toBeDefined();
@@ -352,6 +354,55 @@ describeIfDatabase("claims API", () => {
           entry.action === "CORRECTION_APPLIED",
       ),
     ).toBe(true);
+  });
+
+  it("applies a missing-information correction and stores the member ID", async () => {
+    const createRes = await createClaim(
+      jsonRequest("/api/claims", "POST", {
+        ...claimPayload("Missing Member"),
+        memberId: null,
+      }),
+    );
+    const created = await createRes.json();
+    createdIds.push(created.id);
+
+    const deniedRes = await patchClaim(
+      jsonRequest(`/api/claims/${created.id}`, "PATCH", {
+        status: "DENIED",
+        denialReason: "Missing member ID on claim",
+        denialCode: "CO-16",
+        denialDate: "2026-11-20",
+      }),
+      idContext(created.id),
+    );
+    expect(deniedRes.status).toBe(200);
+    const denied = await deniedRes.json();
+    expect(denied.denialType).toBe("MISSING_INFO");
+    expect(denied.memberId).toBeNull();
+
+    const fixRes = await applyFix(
+      jsonRequest(`/api/claims/${created.id}/fix`, "POST", {
+        correction: "Member ID added from the enrollment record",
+        updatedMemberId: "TX-987654321",
+      }),
+      idContext(created.id),
+    );
+    expect(fixRes.status).toBe(200);
+    const fixed = await fixRes.json();
+    expect(fixed.status).toBe("CORRECTED");
+    expect(fixed.memberId).toBe("TX-987654321");
+    expect(fixed.correctionApplied).toContain("Member ID");
+
+    const detail = await getClaim(
+      getRequest(`/api/claims/${created.id}`),
+      idContext(created.id),
+    );
+    const detailBody = await detail.json();
+    const audit = detailBody.auditLog.find(
+      (entry: { action: string }) => entry.action === "CORRECTION_APPLIED",
+    );
+    expect(audit).toBeDefined();
+    expect(audit.note).toContain("Member ID set to TX-987654321");
   });
 
   it("voids a duplicate once, archives it from the active queue, and audits it", async () => {

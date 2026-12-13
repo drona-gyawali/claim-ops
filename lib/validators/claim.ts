@@ -38,10 +38,17 @@ const nonnegativeMoney = money.refine(
   "Amount must not be negative",
 );
 
+const memberIdField = z
+  .string()
+  .trim()
+  .max(50, "Member ID is too long")
+  .transform((value) => (value === "" ? null : value));
+
 // ─── Create Claim ─────────────────────────────────────────────────────────────
 
 export const createClaimSchema = z.object({
   patientName: z.string().trim().min(2).max(100),
+  memberId: memberIdField.optional().nullable(),
   serviceDate: isoDate,
   serviceType: z.string().trim().min(2).max(200),
   cptCode: z
@@ -67,6 +74,7 @@ export const updateClaimSchema = z
   .object({
     status: z.enum(CLAIM_STATUS_VALUES).optional(),
     amountPaid: nonnegativeMoney.optional(),
+    memberId: memberIdField.optional().nullable(),
     denialReason: z.string().trim().max(500).optional().nullable(),
     denialCode: z.string().trim().max(20).optional().nullable(),
     denialType: z.enum(DENIAL_TYPE_VALUES).optional().nullable(),
@@ -83,6 +91,7 @@ export const codeFixSchema = z.object({
   correction: z.string().trim().min(5).max(500),
   updatedCptModifier: z.string().trim().max(2).optional().nullable(),
   updatedPlaceOfService: z.string().trim().max(2).optional().nullable(),
+  updatedMemberId: memberIdField.optional().nullable(),
 });
 
 // ─── Submit Appeal ────────────────────────────────────────────────────────────
@@ -136,6 +145,7 @@ export const adminUpdateClaimSchema = z
   .object({
     status: z.enum(CLAIM_STATUS_VALUES).optional(),
     amountPaid: nonnegativeMoney.optional(),
+    memberId: memberIdField.optional().nullable(),
     denialReason: z.string().trim().min(5).max(500).optional(),
     denialCode: z.string().trim().max(10).optional(),
     denialDate: isoDate.optional(),

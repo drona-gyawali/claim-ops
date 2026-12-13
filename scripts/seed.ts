@@ -42,6 +42,11 @@ function dateTimeFromISO(isoDate: string, addDays = 0): Date {
   return date;
 }
 
+/** Synthetic payer subscriber IDs; claims denied for CO-16 stay empty. */
+function syntheticMemberId(index: number): string {
+  return `MEM-${String(100000 + index * 137).padStart(6, "0")}`;
+}
+
 const PATIENTS = [
   "Maria Rodriguez",
   "James Whitfield",
@@ -425,6 +430,12 @@ async function main() {
     const row: NewClaim = {
       id: randomUUID(),
       patientName,
+      // The missing-information demo claim intentionally has no member ID so
+      // the correction workflow has something real to add.
+      memberId:
+        denial?.type === "MISSING_INFO" && status === "DENIED"
+          ? null
+          : syntheticMemberId(index),
       serviceDate,
       serviceType: service.serviceType,
       cptCode: service.cptCode,

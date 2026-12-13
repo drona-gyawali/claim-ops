@@ -130,6 +130,7 @@ export function applyCodeFix(
     correction: string;
     updatedCptModifier?: string | null;
     updatedPlaceOfService?: string | null;
+    updatedMemberId?: string | null;
   },
 ): Promise<ClaimDetail> {
   return request<ClaimDetail>(`/api/claims/${id}/fix`, {

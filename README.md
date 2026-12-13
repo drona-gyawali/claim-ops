@@ -96,7 +96,7 @@ Athon Billing is a revenue-cycle workspace for small behavioral health billing t
 - **Next best action** chosen from the claim status and denial type: check payer status, fix the code, resubmit, appeal, open the payer portal, void a duplicate with an audit note, or download the report.
 - **Deadline strip** showing the primary deadline, days remaining, urgency, source URL, and verification date.
 - **Denial analysis** with evidence, recommended actions, required documents, success likelihood, uncertainties, and official payer references.
-- **Code fix card** for coding-error and missing-information denials.
+- **Code fix card** for coding-error and missing-information denials, including a member-ID field for CO-16 denials.
 - **Appeal packet** with a generated letter, edit/copy/download controls, simulated in-app submission, receipt numbers, and an audit entry.
 - **Payment reconciliation** with the five money buckets, recoverable amount, classification source, reviewer, and note.
 - **Payer intelligence**: prior-auth stance, retro-auth stance, portal, and payer-specific guidance.
@@ -120,7 +120,7 @@ Athon Billing is a revenue-cycle workspace for small behavioral health billing t
 | `PATCH` | `/api/claims/:id` | Update status, denial details, or amount paid |
 | `DELETE` | `/api/claims/:id` | Delete a claim and its related records |
 | `PATCH` | `/api/claims/:id/reconciliation` | Save a payment-reconciliation classification |
-| `POST` | `/api/claims/:id/fix` | Apply a coding correction |
+| `POST` | `/api/claims/:id/fix` | Apply a correction (code or missing information) |
 | `POST` | `/api/claims/:id/appeal` | Record a submitted appeal |
 | `POST` | `/api/claims/:id/duplicate` | Void a duplicate denial and archive the claim |
 | `GET` | `/api/claims/:id/pdf` | Download a claim report PDF |
@@ -325,6 +325,7 @@ curl -X POST "http://localhost:3000/api/claims" \
   -H "x-user-name: billing-reviewer" \
   -d '{
     "patientName": "Jordan Reyes",
+    "memberId": "TX-123456789",
     "serviceDate": "2026-10-01",
     "serviceType": "Individual psychotherapy, 45 minutes",
     "cptCode": "90837",
@@ -399,6 +400,7 @@ Creates a claim with status `PENDING`, calculates the filing deadline, stores th
 | Field | Type | Required | Notes |
 |---|---|---|---|
 | `patientName` | string | Yes | 2–100 characters |
+| `memberId` | string or null | No | Payer-assigned member ID, maximum 50 characters |
 | `serviceDate` | date | Yes | Real calendar date |
 | `serviceType` | string | Yes | 2–200 characters |
 | `cptCode` | string | Yes | Five digits, or one letter followed by four digits, e.g. `90837` or `H2014` |
@@ -529,6 +531,7 @@ At least one field is required.
 |---|---|---|
 | `status` | enum | New claim status |
 | `amountPaid` | number or numeric string | Must not be negative |
+| `memberId` | string or null | Payer-assigned member ID, maximum 50 characters |
 | `denialReason` | string or null | Maximum 500 characters |
 | `denialCode` | string or null | Maximum 20 characters |
 | `denialType` | enum or null | See [denial types](#denial-types) |
@@ -643,7 +646,7 @@ Deletion is an administrative escape hatch, not the duplicate workflow. Duplicat
 
 ---
 
-### Apply a coding correction
+### Apply a correction
 
 `POST /api/claims/:id/fix`
 
@@ -656,6 +659,7 @@ Applies a correction to a `CODING_ERROR` or `MISSING_INFO` denial, updates the c
 | `correction` | string | Yes | 5–500 characters |
 | `updatedCptModifier` | string or null | No | Maximum 2 characters; empty string clears the field |
 | `updatedPlaceOfService` | string or null | No | Maximum 2 characters; empty string clears the field |
+| `updatedMemberId` | string or null | No | Maximum 50 characters; empty string clears the field |
 
 #### Constraints
 
@@ -763,6 +767,7 @@ Accepts the same claim payload as `POST /api/claims` but does **not** require `i
 ```json
 {
   "patientName": "Maria Rodriguez",
+  "memberId": "TX-123456789",
   "serviceDate": "2026-10-15",
   "serviceType": "Individual Therapy 60 min",
   "cptCode": "90837",
@@ -818,6 +823,7 @@ Manual override for cases where staff need to correct a status or record a human
 |---|---|---|
 | `status` | enum | New claim status |
 | `amountPaid` | number or numeric string | Required when `status` is `PAID` |
+| `memberId` | string or null | Payer-assigned member ID; maximum 50 characters |
 | `denialReason` | string | Required when `status` is `DENIED`; 5–500 characters |
 | `denialCode` | string | Maximum 10 characters |
 | `denialDate` | date | Defaults to today for a new denial |

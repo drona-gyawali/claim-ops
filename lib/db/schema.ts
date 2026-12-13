@@ -33,6 +33,9 @@ export const claims = pgTable(
 
     // Patient
     patientName: text("patient_name").notNull(),
+    // Payer-assigned member ID. Nullable because a claim can be submitted
+    // without it (and denied for CO-16); the correction workflow can add it.
+    memberId: text("member_id"),
 
     // Service
     serviceDate: date("service_date").notNull(),

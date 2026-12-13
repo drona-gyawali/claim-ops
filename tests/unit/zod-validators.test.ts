@@ -39,6 +39,24 @@ describe("createClaimSchema", () => {
     ).toBe(true);
   });
 
+  it("accepts an optional member ID", () => {
+    const parsed = createClaimSchema.safeParse({
+      ...validClaim,
+      memberId: "  TX-123456789  ",
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data.memberId).toBe("TX-123456789");
+  });
+
+  it("normalizes a blank member ID to null", () => {
+    const parsed = createClaimSchema.safeParse({
+      ...validClaim,
+      memberId: "   ",
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data.memberId).toBeNull();
+  });
+
   it("rejects invalid CPT code", () => {
     const result = createClaimSchema.safeParse({
       ...validClaim,
@@ -116,6 +134,12 @@ describe("updateClaimSchema", () => {
     }
   });
 
+  it("accepts a member ID update", () => {
+    expect(
+      updateClaimSchema.safeParse({ memberId: "TX-123456789" }).success,
+    ).toBe(true);
+  });
+
   it("rejects an empty update", () => {
     expect(updateClaimSchema.safeParse({}).success).toBe(false);
   });
@@ -140,6 +164,24 @@ describe("codeFixSchema and appealSchema", () => {
         updatedPlaceOfService: "02",
       }).success,
     ).toBe(true);
+  });
+
+  it("accepts a member-ID correction", () => {
+    const parsed = codeFixSchema.safeParse({
+      correction: "Added the member ID from the enrollment record",
+      updatedMemberId: "TX-123456789",
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data.updatedMemberId).toBe("TX-123456789");
+  });
+
+  it("normalizes a blank member-ID correction to null", () => {
+    const parsed = codeFixSchema.safeParse({
+      correction: "Cleared the member ID",
+      updatedMemberId: "   ",
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data.updatedMemberId).toBeNull();
   });
 
   it("allows clearing fields with null", () => {

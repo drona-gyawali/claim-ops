@@ -93,16 +93,19 @@ export function useCodeFix() {
       correction,
       updatedCptModifier,
       updatedPlaceOfService,
+      updatedMemberId,
     }: {
       claimId: string;
       correction: string;
       updatedCptModifier?: string | null;
       updatedPlaceOfService?: string | null;
+      updatedMemberId?: string | null;
     }) =>
       applyCodeFix(claimId, {
         correction,
         updatedCptModifier,
         updatedPlaceOfService,
+        updatedMemberId,
       }),
     onSuccess: (data) => {
       queryClient.setQueryData<ClaimDetail | undefined>(

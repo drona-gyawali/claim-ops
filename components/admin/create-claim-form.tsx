@@ -43,6 +43,7 @@ import type {
 
 interface FormState {
   patientName: string;
+  memberId: string;
   serviceDate: string;
   serviceType: string;
   cptCode: string;
@@ -57,6 +58,7 @@ interface FormState {
 
 const EMPTY_FORM: FormState = {
   patientName: "",
+  memberId: "",
   serviceDate: todayISODate(),
   serviceType: "",
   cptCode: "",
@@ -122,6 +124,7 @@ export function CreateClaimForm() {
 
     const payload: CreateClaimPayload = {
       patientName: form.patientName.trim(),
+      memberId: form.memberId.trim() || null,
       serviceDate: form.serviceDate,
       serviceType: form.serviceType.trim(),
       cptCode: form.cptCode.trim().toUpperCase(),
@@ -257,6 +260,25 @@ export function CreateClaimForm() {
                   aria-invalid={Boolean(fieldErrors.patientName)}
                 />
               </div>
+            </Field>
+
+            <Field
+              label="Member ID"
+              htmlFor="memberId"
+              error={fieldErrors.memberId}
+              hint="Optional · from enrollment"
+              className="sm:col-span-2"
+            >
+              <Input
+                id="memberId"
+                value={form.memberId}
+                onChange={(event) => update("memberId", event.target.value)}
+                placeholder="e.g. TX-123456789"
+                maxLength={50}
+                className="h-10 font-mono"
+                autoComplete="off"
+                aria-invalid={Boolean(fieldErrors.memberId)}
+              />
             </Field>
 
             <Field

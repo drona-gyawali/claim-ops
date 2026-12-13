@@ -32,6 +32,15 @@ describe("adminCreateClaimSchema", () => {
     if (parsed.success) expect(parsed.data.amountBilled).toBe(320);
   });
 
+  it("accepts a member ID", () => {
+    const parsed = adminCreateClaimSchema.safeParse({
+      ...validAdminClaim,
+      memberId: "TX-123456789",
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data.memberId).toBe("TX-123456789");
+  });
+
   it("rejects an invalid CPT code", () => {
     expect(
       adminCreateClaimSchema.safeParse({

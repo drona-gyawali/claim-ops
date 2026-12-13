@@ -344,7 +344,9 @@ export function fallbackCodeFix(claim: Claim): CodeFixResponse {
     return {
       isCodeFix: false,
       fixDescription:
-        "This denial does not appear to be a simple coding error. Use the appeal or eligibility workflow instead of resubmitting a corrected claim.",
+        denialType === "MISSING_INFO"
+          ? "This denial is missing administrative information. Collect the missing data and use the correction workflow rather than a code change."
+          : "This denial does not appear to be a simple coding error. Use the appeal or eligibility workflow instead of resubmitting a corrected claim.",
       updatedCptModifier: null,
       updatedPlaceOfService: null,
       confidence: "LOW",
